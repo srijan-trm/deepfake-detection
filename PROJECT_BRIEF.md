@@ -29,8 +29,8 @@ small trainable head. Fine-tuning is a later option.
 ## Pipeline
 1. Video -> sample N frames per video (default 16, evenly spaced)
 2. Face detect, crop, align (one shared crop for both streams)
-3. Degradation: blur, downscale, JPEG (fixed levels, seeded)
-4. Enhance with GFPGAN offline (`deg` -> `enh`, `enh` -> `enh2`), cache to disk
+3. Mild degradation: blur `(3,3)` `σ=0.75`, `0.75x` downscale, JPEG `q=65` (seeded)
+4. Enhance with GFPGANv1.4 offline (`has_aligned=False`, `paste_back=True`, `weight=0.3`): `deg` -> `enh`, `enh` -> `enh2`, cache to disk
 5. Extract features, train A/B/C
 6. Video-level score = mean (and top-k mean) of frame probabilities
 7. Evaluate + Grad-CAM + occlusion/ablation of each stream

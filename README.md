@@ -1,7 +1,7 @@
 # Explainable Deepfake Detection for Digital Forensics (Video)
 
-> **Goal** — Test whether AI-enhanced genuine faces get falsely flagged as FAKE
-> by deepfake detectors, and whether a dual-stream (original + enhanced) input
+> **Goal** — Test whether AI-enhanced genuine faces get falsely flagged as `FAKE`
+> by deepfake detectors, and whether a dual-stream (`X` + `enhance(X)`) input
 > reduces those false positives without hurting fake detection. All predictions
 > are explained with Grad-CAM.
 
@@ -11,39 +11,46 @@
 
 ```
 deepfake_video/
-├── configs/            # YAML experiment configs
-│   └── default.yaml
+├── configs/
+│   └── default.yaml              # Experiment defaults
 ├── data/
-│   ├── raw/            # data/raw/<dataset>/<real|fake>/<video>.mp4
-│   ├── processed/      # cropped & aligned face frames
-│   └── enhanced/       # GFPGAN / Real-ESRGAN cached outputs
+│   ├── raw/ff_c23/               # FaceForensics++ c23 subset (400 videos)
+│   ├── faces/                    # Extracted 224x224 crops + index.csv
+│   ├── enhanced/                 # Variant e outputs (deg, enh, enh2, dataset.csv, identity_scores.csv)
+│   └── image/                    # 140k Real & Fake Faces image-pipeline source & outputs
+├── gfpgan/weights/               # facexlib detection & parsing weights
+├── weights/                      # GFPGANv1.4.pth
 ├── src/
-│   ├── data/           # video loading, face detection, splits
-│   ├── enhance/        # offline enhancement scripts
-│   ├── models/         # model A, B, C definitions
-│   ├── train/          # training loop
-│   ├── eval/           # metrics, video-level aggregation
-│   ├── explain/        # Grad-CAM visualisation
-│   └── app/            # FastAPI demo
-├── results/            # JSON/CSV metrics, Grad-CAM images
-├── tests/              # pytest unit & integration tests
-├── requirements.txt
-├── configs/default.yaml
-├── PROJECT_BRIEF.md
+│   ├── data/
+│   │   └── extract_faces.py      # Sample 8 frames/video, RetinaFace largest crop -> 224x224
+│   ├── enhance/
+│   │   ├── degrade_and_enhance.py # Variant e mild deg + 2-pass GFPGAN + ArcFace logging
+│   │   ├── compare_variants.py   # 12-crop variant (a)-(e) comparison + ArcFace similarity
+│   │   ├── compare_b_e_enh2.py   # Variants b vs e through enh2 + Laplacian sharpness
+│   │   └── flag_low_identity.py  # Adds low_id (cos_enh2 < 0.85) + quality stats
+│   ├── train/
+│   │   └── train_and_eval_video.py # Train/eval Models A, B, C (3 seeds, crop & video, ablations)
+│   └── image_pipeline/           # Image-level prep, GFPGAN, baseline, fine-tuning, Grad-CAM
+├── results/                      # Metrics JSONs, contact sheets, and visual comparisons
+├── tests/
+│   └── test_faces_index.py       # Index, image, manifest, and split-leakage pytest suite
+├── manifest.csv                  # Split-safe FF++ c23 subset manifest (train/val/test)
+├── SPEC.md                       # Exact variant e video pipeline settings
+├── PROJECT_BRIEF.md              # Project brief & constraints
 └── README.md
 ```
+
+---
 
 ## Classes
 
 | Label | Source | `X` (primary input) | `enhance(X)` (one extra GFPGAN pass) |
 |---|---|---|---|
-| **REAL** | Genuine (`REAL`) | Degraded crop (`deg`) | Enhanced crop (`enh`) |
+| **REAL** | Genuine (`REAL`) | Mildly degraded crop (`deg`) | Enhanced crop (`enh`) |
 | **ENHANCED-REAL** | Genuine (`REAL`) | GFPGAN-enhanced crop (`enh`) | Double-enhanced crop (`enh2`) |
-| **FAKE** | Deepfake (`FAKE`) | Equal mix of degraded (`deg`) and enhanced (`enh`) crops | `enh` (for `deg` inputs) and `enh2` (for `enh` inputs) |
+| **FAKE** | Deepfake (`FAKE`) | Equal mix per video: 50% `deg`, 50% `enh` | `enh` (for `deg` inputs) and `enh2` (for `enh` inputs) |
 
-Labels follow **source authenticity**, not enhancement status.
-Every class has both `X` and `enhance(X)` views so the model cannot use
-"was enhanced" as a shortcut.
+Labels follow **source authenticity**, not enhancement status. Every class has both `X` and `enhance(X)` views so the model cannot use "was enhanced" as a shortcut.
 
 ## Models
 
@@ -53,48 +60,36 @@ Every class has both `X` and `enhance(X)` views so the model cannot use
 | **B** | `enhance(X)` only (one extra GFPGAN pass) | Does enhancement hurt? |
 | **C** | `X` + `enhance(X)` (dual-stream, feature fusion) | Proposed approach |
 
-All variants share the same backbone (frozen EfficientNet-B0 by default),
-splits, and training hyper-parameters.
+All variants share the same backbone (`efficientnet_b0`, last block + head unfrozen), splits (from `manifest.csv`), and training settings (`fp16`, `batch_size=16`, `backbone_lr=3e-5`, `head_lr=3e-4`, early stopping on `val_loss`).
 
-## Pipeline
+---
 
-1. **Frame sampling** — extract *N* evenly spaced frames per video (default 16)
-2. **Face detection** — MTCNN detect → crop → align (shared crop for both streams)
-3. **Degradation** — blur / downscale / JPEG at fixed, seeded levels
-4. **Enhancement** — run GFPGAN **offline** (`deg` → `enh`, `enh` → `enh2`) and cache to disk
-5. **Training** — train models A / B / C with fp16 autocast (≤ 16 batch)
-6. **Evaluation** — per-frame → video-level score (mean + top-k mean)
-7. **Explainability** — Grad-CAM + per-stream occlusion / ablation
+## Pipeline & Commands
 
-## Hardware
+1. **Extract faces** — 8 evenly spaced frames per video, RetinaFace largest face, `0.25` margin, `224×224` JPEG (`q=90`):
+   ```bash
+   python -m src.data.extract_faces
+   pytest -v tests/test_faces_index.py
+   ```
+2. **Degrade + 2-pass GFPGAN (Variant `e`)** — mild degradation (`3×3`, `σ=0.75`, `0.75×`, `q=65`) + `GFPGANv1.4` (`has_aligned=False`, `paste_back=True`, `weight=0.3`), logging ArcFace identity cosine (`low_id` if `cos_enh2 < 0.85`):
+   ```bash
+   python -m src.enhance.degrade_and_enhance
+   python -m src.enhance.flag_low_identity
+   ```
+   *(See [SPEC.md](SPEC.md) for exact parameters.)*
+3. **Train & evaluate Models A, B, C** — 3 seeds (`0, 1, 2`), crop-level & video-level metrics, cluster bootstrap by video (`1000` resamples), 10% combined-FPR validation-calibrated threshold, stream ablations, and `low_id` sensitivity analysis:
+   ```bash
+   python -m src.train.train_and_eval_video
+   ```
+   Outputs are saved to `results/video_metrics.json`.
 
-Developed for a laptop **NVIDIA RTX 4060 (8 GB VRAM)**.
-All training uses fp16 / autocast, batch ≤ 16, frozen backbones.
-Enhancement is **never** run inside the training loop.
+---
 
-## Quick start
+## Hardware & Rules
 
-```bash
-# 1. Create environment
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-
-# 2. Verify GPU
-python -c "import torch; print(torch.cuda.get_device_name(0))"
-
-# 3. Place raw data
-#    data/raw/faceforensics/<real|fake>/<video>.mp4
-#    data/raw/celeb_df/<real|fake>/<video>.mp4
-
-# 4. Run stages (scripts will be added per pipeline step)
-```
-
-## Rules
-
-- Split by **video and identity** — no frame from one video appears in two splits.
-- All random seeds are fixed; configs and results saved to `results/`.
-- Primary metric: **false-positive rate on ENHANCED-REAL** (binary fake vs. not-fake).
-- Cross-dataset: train on FaceForensics++, test on Celeb-DF.
+- Developed for an **NVIDIA RTX 4060 (8 GB VRAM)**: `fp16` autocast, `batch_size <= 16`, offline enhancement cached to disk.
+- Split strictly by **video and pair/identity** (`manifest.csv` only) — verified by `tests/test_faces_index.py`.
+- Primary metric: **false-positive rate on `ENHANCED-REAL`** (binary `FAKE` vs. not-`FAKE`), alongside accuracy, ROC-AUC, and calibrated `FAKE` recall.
 - **Never** invent, hardcode, or estimate results.
 - Grad-CAM is evidence of *where* the model looked, **not proof** of manipulation.
 

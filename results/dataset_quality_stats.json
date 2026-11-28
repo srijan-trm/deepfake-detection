@@ -1,0 +1,108 @@
+{
+  "sharpness_laplacian_var": {
+    "REAL": {
+      "x_mean": 38.32,
+      "x_sd": 20.82,
+      "x_enh_mean": 222.21,
+      "x_enh_sd": 97.42
+    },
+    "ENHANCED-REAL": {
+      "x_mean": 222.21,
+      "x_sd": 97.42,
+      "x_enh_mean": 378.14,
+      "x_enh_sd": 176.25
+    },
+    "FAKE": {
+      "x_mean": 129.85,
+      "x_sd": 121.53,
+      "x_enh_mean": 311.33,
+      "x_enh_sd": 182.03
+    }
+  },
+  "lowest_12_enh2": [
+    {
+      "crop_id": "665_679_f4",
+      "split": "train",
+      "source_label": "FAKE",
+      "cos_enh": 0.86335,
+      "cos_enh2": 0.65562
+    },
+    {
+      "crop_id": "863_853_f2",
+      "split": "train",
+      "source_label": "FAKE",
+      "cos_enh": 0.86939,
+      "cos_enh2": 0.69861
+    },
+    {
+      "crop_id": "416_342_f2",
+      "split": "test",
+      "source_label": "FAKE",
+      "cos_enh": 0.83091,
+      "cos_enh2": 0.70264
+    },
+    {
+      "crop_id": "665_679_f7",
+      "split": "train",
+      "source_label": "FAKE",
+      "cos_enh": 0.85599,
+      "cos_enh2": 0.7095
+    },
+    {
+      "crop_id": "863_853_f5",
+      "split": "train",
+      "source_label": "FAKE",
+      "cos_enh": 0.91452,
+      "cos_enh2": 0.72206
+    },
+    {
+      "crop_id": "409_f0",
+      "split": "train",
+      "source_label": "REAL",
+      "cos_enh": 0.85303,
+      "cos_enh2": 0.73003
+    },
+    {
+      "crop_id": "210_241_f7",
+      "split": "train",
+      "source_label": "FAKE",
+      "cos_enh": 0.87849,
+      "cos_enh2": 0.73424
+    },
+    {
+      "crop_id": "416_342_f3",
+      "split": "test",
+      "source_label": "FAKE",
+      "cos_enh": 0.88712,
+      "cos_enh2": 0.74575
+    },
+    {
+      "crop_id": "365_307_f2",
+      "split": "train",
+      "source_label": "FAKE",
+      "cos_enh": 0.84258,
+      "cos_enh2": 0.75422
+    },
+    {
+      "crop_id": "831_508_f5",
+      "split": "train",
+      "source_label": "FAKE",
+      "cos_enh": 0.91323,
+      "cos_enh2": 0.75931
+    },
+    {
+      "crop_id": "365_307_f4",
+      "split": "train",
+      "source_label": "FAKE",
+      "cos_enh": 0.87606,
+      "cos_enh2": 0.76128
+    },
+    {
+      "crop_id": "445_494_f4",
+      "split": "test",
+      "source_label": "FAKE",
+      "cos_enh": 0.8621,
+      "cos_enh2": 0.76222
+    }
+  ]
+}
