@@ -10,13 +10,12 @@ from pathlib import Path
 import cv2
 from tqdm import tqdm
 
-from degrade import degrade
-
-# ── constants ────────────────────────────────────────────────────────────────
-DATA_ROOT = Path("data/real_vs_fake/real-vs-fake")
-OUTPUT_ROOT = Path("outputs")
-DEG_ROOT = OUTPUT_ROOT / "deg"
-META_CSV = OUTPUT_ROOT / "metadata.csv"
+try:
+    from .config import DATA_ROOT, DEG_ROOT, META_CSV, OUTPUT_ROOT, PROJECT_ROOT
+    from .degrade import degrade
+except ImportError:
+    from config import DATA_ROOT, DEG_ROOT, META_CSV, OUTPUT_ROOT, PROJECT_ROOT
+    from degrade import degrade
 
 SPLITS = ["train", "valid", "test"]
 LABELS = ["real", "fake"]
@@ -77,8 +76,8 @@ def main() -> None:
                 rows.append(
                     {
                         "image_id": image_id,
-                        "orig_path": str(src),
-                        "deg_path": str(dst),
+                        "orig_path": src.relative_to(PROJECT_ROOT).as_posix(),
+                        "deg_path": dst.relative_to(PROJECT_ROOT).as_posix(),
                         "source_label": label,
                         "split": split,
                     }
@@ -86,7 +85,7 @@ def main() -> None:
 
     # Write metadata CSV.
     # NOTE: image_id contains leading zeros (e.g. "02274"). Downstream code
-    # must read with:  pd.read_csv("outputs/metadata.csv", dtype=str)
+    # must read with:  pd.read_csv("data/image/outputs/metadata.csv", dtype=str)
     META_CSV.parent.mkdir(parents=True, exist_ok=True)
     with open(META_CSV, "w", newline="") as f:
         writer = csv.DictWriter(

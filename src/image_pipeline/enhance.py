@@ -5,28 +5,62 @@ GFPGANv1.4, saves results under --out_dir, and writes a new metadata
 CSV with the added output-path column.
 
 Default mode (no extra args):
-    reads  outputs/metadata.csv        (src_col = deg_path)
-    writes outputs/enh/{split}/{label}/
-    saves  outputs/metadata_enh.csv    (adds enh_path)
+    reads  data/image/outputs/metadata.csv        (src_col = deg_path)
+    writes data/image/outputs/enh/{split}/{label}/
+    saves  data/image/outputs/metadata_enh.csv    (adds enh_path)
 
 Second-pass mode (double enhancement):
-    --input  outputs/metadata_enh.csv
+    --input  data/image/outputs/metadata_enh.csv
     --src_col enh_path
     --out_dir enh2
     --out_col enh2_path
-    --out_csv outputs/metadata_enh2.csv
+    --out_csv data/image/outputs/metadata_enh2.csv
 """
 
 import argparse
 import os
 import time
+from pathlib import Path
 
 import cv2
 import pandas as pd
 import torch
 from gfpgan import GFPGANer
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+try:
+    from .config import (
+        GFPGAN_DIR,
+        GFPGAN_MODEL_PATH,
+        META_CSV,
+        OUTPUT_ROOT,
+        PROJECT_ROOT,
+        SOURCE_ROOT,
+    )
+except ImportError:
+    from config import (
+        GFPGAN_DIR,
+        GFPGAN_MODEL_PATH,
+        META_CSV,
+        OUTPUT_ROOT,
+        PROJECT_ROOT,
+        SOURCE_ROOT,
+    )
+
+
+def resolve_project_path(raw_path: str | Path) -> Path:
+    """Resolve a path relative to PROJECT_ROOT, remapping legacy outputs/ and data/real_vs_fake/ prefixes."""
+    p = Path(raw_path)
+    if p.is_absolute():
+        return p
+    candidate = PROJECT_ROOT / p
+    if candidate.exists():
+        return candidate
+    posix = p.as_posix()
+    if posix.startswith("outputs/"):
+        return OUTPUT_ROOT / posix.removeprefix("outputs/")
+    if posix.startswith("data/real_vs_fake/"):
+        return SOURCE_ROOT / posix.removeprefix("data/")
+    return candidate
 
 
 def main():
@@ -35,8 +69,8 @@ def main():
     )
     parser.add_argument(
         "--input",
-        default=os.path.join("outputs", "metadata.csv"),
-        help="Input metadata CSV (default: outputs/metadata.csv)",
+        default=str(META_CSV.relative_to(PROJECT_ROOT)),
+        help=f"Input metadata CSV (default: {META_CSV.relative_to(PROJECT_ROOT)})",
     )
     parser.add_argument(
         "--src_col",
@@ -46,7 +80,7 @@ def main():
     parser.add_argument(
         "--out_dir",
         default="enh",
-        help="Sub-directory under outputs/ for enhanced images (default: enh)",
+        help="Sub-directory under data/image/outputs/ for enhanced images (default: enh)",
     )
     parser.add_argument(
         "--out_col",
@@ -56,7 +90,7 @@ def main():
     parser.add_argument(
         "--out_csv",
         default=None,
-        help="Output metadata CSV path (default: outputs/metadata_<out_dir>.csv)",
+        help="Output metadata CSV path (default: data/image/outputs/metadata_<out_dir>.csv)",
     )
     parser.add_argument(
         "--limit",
@@ -70,44 +104,46 @@ def main():
     if args.out_col is None:
         args.out_col = f"{args.out_dir}_path"
     if args.out_csv is None:
-        args.out_csv = os.path.join("outputs", f"metadata_{args.out_dir}.csv")
+        args.out_csv = str((OUTPUT_ROOT / f"metadata_{args.out_dir}.csv").relative_to(PROJECT_ROOT))
 
     # ------------------------------------------------------------------
     # 1.  Load metadata (image_id kept as str to preserve leading zeros)
     # ------------------------------------------------------------------
-    meta_path = os.path.join(ROOT, args.input)
+    meta_path = resolve_project_path(args.input)
     df = pd.read_csv(meta_path, dtype={"image_id": str})
     if args.limit is not None:
         df = df.head(args.limit)
 
+    out_rel_root = OUTPUT_ROOT.relative_to(PROJECT_ROOT)
     print(f"[enhance] Input:   {meta_path}  ({len(df)} rows)")
-    print(f"[enhance] Source:  {args.src_col}  →  outputs/{args.out_dir}/…")
+    print(f"[enhance] Source:  {args.src_col}  →  {out_rel_root}/{args.out_dir}/…")
 
     # ------------------------------------------------------------------
     # 2.  Build output-path column
     # ------------------------------------------------------------------
     df[args.out_col] = df.apply(
-        lambda r: os.path.join(
-            "outputs", args.out_dir, r["split"], r["source_label"],
-            os.path.basename(r[args.src_col]),
-        ),
+        lambda r: (
+            out_rel_root / args.out_dir / str(r["split"]) / str(r["source_label"])
+            / os.path.basename(str(r[args.src_col]))
+        ).as_posix(),
         axis=1,
     )
 
     # ------------------------------------------------------------------
     # 3.  Initialise GFPGAN restorer (GPU)
     # ------------------------------------------------------------------
+    # Ensure GFPGAN/facexlib resolve relative gfpgan/weights from PROJECT_ROOT
+    os.chdir(PROJECT_ROOT)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model_path = os.path.join(ROOT, "weights", "GFPGANv1.4.pth")
     restorer = GFPGANer(
-        model_path=model_path,
+        model_path=str(GFPGAN_MODEL_PATH),
         upscale=1,
         arch="clean",
         channel_multiplier=2,
         bg_upsampler=None,
         device=device,
     )
-    print(f"[enhance] GFPGAN loaded on {device}")
+    print(f"[enhance] GFPGAN loaded on {device} (model: {GFPGAN_MODEL_PATH}, cache: {GFPGAN_DIR})")
 
     # ------------------------------------------------------------------
     # 4.  Process images
@@ -117,16 +153,16 @@ def main():
     errors = 0
     t0 = time.time()
 
-    for idx, row in df.iterrows():
-        out_path = os.path.join(ROOT, row[args.out_col])
+    for _, row in df.iterrows():
+        out_path = resolve_project_path(row[args.out_col])
 
         # Skip if output already exists (resume-friendly)
-        if os.path.isfile(out_path):
+        if out_path.is_file():
             skipped += 1
             continue
 
-        src_path = os.path.join(ROOT, row[args.src_col])
-        img = cv2.imread(src_path, cv2.IMREAD_COLOR)
+        src_path = resolve_project_path(row[args.src_col])
+        img = cv2.imread(str(src_path), cv2.IMREAD_COLOR)
         if img is None:
             print(f"  [WARN] cannot read {src_path}")
             errors += 1
@@ -148,23 +184,28 @@ def main():
         output = cv2.resize(output, (orig_w, orig_h), interpolation=cv2.INTER_LANCZOS4)
 
         # Save
-        os.makedirs(os.path.dirname(out_path), exist_ok=True)
-        cv2.imwrite(out_path, output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        cv2.imwrite(str(out_path), output)
         processed += 1
 
         if processed % 100 == 0:
             elapsed = time.time() - t0
-            print(f"  [enhance] {processed} done, {skipped} skipped, "
-                  f"{elapsed:.1f}s elapsed")
+            print(
+                f"  [enhance] {processed} done, {skipped} skipped, "
+                f"{elapsed:.1f}s elapsed"
+            )
 
     elapsed = time.time() - t0
-    print(f"[enhance] Finished: {processed} enhanced, {skipped} skipped, "
-          f"{errors} errors, {elapsed:.1f}s")
+    print(
+        f"[enhance] Finished: {processed} enhanced, {skipped} skipped, "
+        f"{errors} errors, {elapsed:.1f}s"
+    )
 
     # ------------------------------------------------------------------
     # 5.  Save output metadata CSV (original input CSV is untouched)
     # ------------------------------------------------------------------
-    out_csv = os.path.join(ROOT, args.out_csv)
+    out_csv = resolve_project_path(args.out_csv)
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(out_csv, index=False)
     print(f"[enhance] Saved {out_csv}  ({len(df)} rows)")
 
