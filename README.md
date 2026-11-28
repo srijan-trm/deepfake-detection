@@ -35,23 +35,23 @@ deepfake_video/
 
 ## Classes
 
-| Label | Meaning |
-|---|---|
-| **REAL** | Genuine original face |
-| **ENHANCED-REAL** | Genuine face, AI-enhanced (GFPGAN / Real-ESRGAN) |
-| **FAKE** | Deepfake (original or enhanced) |
+| Label | Source | `X` (primary input) | `enhance(X)` (one extra GFPGAN pass) |
+|---|---|---|---|
+| **REAL** | Genuine (`REAL`) | Degraded crop (`deg`) | Enhanced crop (`enh`) |
+| **ENHANCED-REAL** | Genuine (`REAL`) | GFPGAN-enhanced crop (`enh`) | Double-enhanced crop (`enh2`) |
+| **FAKE** | Deepfake (`FAKE`) | Equal mix of degraded (`deg`) and enhanced (`enh`) crops | `enh` (for `deg` inputs) and `enh2` (for `enh` inputs) |
 
 Labels follow **source authenticity**, not enhancement status.
-Every class has both original and enhanced views so the model cannot use
+Every class has both `X` and `enhance(X)` views so the model cannot use
 "was enhanced" as a shortcut.
 
 ## Models
 
 | Variant | Input | Purpose |
 |---|---|---|
-| **A** | Original face only | Baseline |
-| **B** | Enhanced face only | Does enhancement hurt? |
-| **C** | Original + Enhanced (dual-stream, feature fusion) | Proposed approach |
+| **A** | `X` only | Baseline |
+| **B** | `enhance(X)` only (one extra GFPGAN pass) | Does enhancement hurt? |
+| **C** | `X` + `enhance(X)` (dual-stream, feature fusion) | Proposed approach |
 
 All variants share the same backbone (frozen EfficientNet-B0 by default),
 splits, and training hyper-parameters.
@@ -60,8 +60,8 @@ splits, and training hyper-parameters.
 
 1. **Frame sampling** — extract *N* evenly spaced frames per video (default 16)
 2. **Face detection** — MTCNN detect → crop → align (shared crop for both streams)
-3. **Degradation** *(optional)* — blur / downscale / JPEG at fixed, seeded levels
-4. **Enhancement** — run GFPGAN / Real-ESRGAN **offline** and cache to disk
+3. **Degradation** — blur / downscale / JPEG at fixed, seeded levels
+4. **Enhancement** — run GFPGAN **offline** (`deg` → `enh`, `enh` → `enh2`) and cache to disk
 5. **Training** — train models A / B / C with fp16 autocast (≤ 16 batch)
 6. **Evaluation** — per-frame → video-level score (mean + top-k mean)
 7. **Explainability** — Grad-CAM + per-stream occlusion / ablation

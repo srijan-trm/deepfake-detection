@@ -12,23 +12,25 @@ backbones first. Run enhancers OFFLINE once and cache outputs to disk.
 Never run enhancement inside the training loop.
 
 ## Classes
-REAL (genuine original), ENHANCED-REAL (genuine, enhanced), FAKE (fake source,
-original or enhanced). Labels follow SOURCE authenticity, not enhancement.
-Every class must have both original and enhanced views, so the model cannot
-use "was enhanced" as a shortcut.
+REAL (genuine, degraded crop), ENHANCED-REAL (genuine, GFPGAN-enhanced crop),
+FAKE (fake source, equal mix of degraded and enhanced crops).
+Labels follow SOURCE authenticity, not enhancement.
+For every class, `X` is the class input above and `enhance(X)` is one extra
+GFPGAN pass (`deg` -> `enh`, `enh` -> `enh2`), so every class has both `X` and
+`enhance(X)` views and the model cannot use "was enhanced" as a shortcut.
 
 ## Models (same splits, same training settings)
-- A: original face only (baseline)
-- B: enhanced face only
-- C: original + enhanced pair, two streams, feature fusion (proposed)
+- A: `X` only (baseline)
+- B: `enhance(X)` only (one extra GFPGAN pass)
+- C: `X` + `enhance(X)` pair, two streams, feature fusion (proposed)
 Start simple: frozen pretrained CNN (EfficientNet or Xception) -> features ->
 small trainable head. Fine-tuning is a later option.
 
 ## Pipeline
 1. Video -> sample N frames per video (default 16, evenly spaced)
 2. Face detect, crop, align (one shared crop for both streams)
-3. Optional degradation: blur, downscale, JPEG (fixed levels, seeded)
-4. Enhance copy with GFPGAN and/or Real-ESRGAN, cache to disk
+3. Degradation: blur, downscale, JPEG (fixed levels, seeded)
+4. Enhance with GFPGAN offline (`deg` -> `enh`, `enh` -> `enh2`), cache to disk
 5. Extract features, train A/B/C
 6. Video-level score = mean (and top-k mean) of frame probabilities
 7. Evaluate + Grad-CAM + occlusion/ablation of each stream
