@@ -48,3 +48,7 @@ htmlcov/
 .ipynb_checkpoints/
 *.log
 .env
+
+gfpgan/
+weights/
+data/
