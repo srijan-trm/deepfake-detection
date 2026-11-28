@@ -1,0 +1,97 @@
+# ============================================================
+# Explainable Deepfake Detection – default configuration
+# ============================================================
+# Override per experiment: python -m src.train --config configs/exp01.yaml
+
+seed: 42
+
+# ── Data ────────────────────────────────────────────────────
+data:
+  raw_dir: data/raw                 # data/raw/<dataset>/<real|fake>/<video>.mp4
+  processed_dir: data/processed     # cropped & aligned frames
+  enhanced_dir: data/enhanced       # GFPGAN / Real-ESRGAN cached outputs
+  datasets:
+    - faceforensics
+    - celeb_df
+  frames_per_video: 16              # evenly spaced frame sampling
+  face_detector: mtcnn              # mtcnn | retinaface
+  face_size: 224                    # crop & resize target (px)
+  split_by: [video, identity]       # never leak frames across splits
+  val_ratio: 0.15
+  test_ratio: 0.15
+
+# ── Degradation (applied BEFORE enhancement) ───────────────
+degradation:
+  enabled: false
+  blur_kernel: 5
+  downscale_factor: 2
+  jpeg_quality: 70
+
+# ── Enhancement (run OFFLINE, never inside training) ───────
+enhancement:
+  method: gfpgan                    # gfpgan | realesrgan | both
+  gfpgan:
+    version: "1.4"
+    upscale: 2
+  realesrgan:
+    model_name: RealESRGAN_x2plus
+    upscale: 2
+
+# ── Model ───────────────────────────────────────────────────
+model:
+  backbone: efficientnet_b0         # timm model name
+  freeze_backbone: true             # start frozen, fine-tune later
+  pretrained: true
+  num_classes: 3                    # REAL, ENHANCED-REAL, FAKE
+  head_hidden: 256
+  dropout: 0.3
+  variant: A                        # A = original only
+                                     # B = enhanced only
+                                     # C = dual-stream fusion
+
+# ── Training ────────────────────────────────────────────────
+training:
+  epochs: 30
+  batch_size: 16                    # max for 8 GB VRAM with fp16
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  scheduler: cosine                 # cosine | step
+  step_size: 10
+  gamma: 0.1
+  fp16: true                       # torch.cuda.amp autocast
+  num_workers: 4
+  early_stopping_patience: 5
+
+# ── Evaluation ──────────────────────────────────────────────
+eval:
+  primary_metric: fpr_enhanced_real # false-positive rate on ENHANCED-REAL
+  metrics:
+    - accuracy
+    - precision
+    - recall
+    - f1
+    - roc_auc
+    - fpr_enhanced_real
+  video_aggregation:
+    - mean
+    - top_k_mean
+  top_k: 5
+  cross_dataset: celeb_df           # train FF++, test Celeb-DF
+
+# ── Explainability ──────────────────────────────────────────
+explain:
+  method: gradcam                   # gradcam | gradcam++ | scorecam
+  target_layer: auto                # auto-resolve last conv layer
+  num_samples: 50                   # frames to visualise per run
+
+# ── Demo app ────────────────────────────────────────────────
+app:
+  host: "0.0.0.0"
+  port: 8000
+  max_upload_mb: 200
+
+# ── Output ──────────────────────────────────────────────────
+results:
+  dir: results
+  save_config: true                 # dump resolved config alongside run
+  format: [json, csv]

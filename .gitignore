@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environment (no trailing slash so symlinks are also ignored)
+.venv
+venv
+
+# Data (too large for git)
+data
+data/raw/*
+data/processed/*
+data/enhanced/*
+!data/*/.gitkeep
+
+# Results (optional – track selectively)
+# results/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Weights / checkpoints
+*.pth
+*.pt
+*.ckpt
+*.onnx
+*.safetensors
+*.bin
+weights/
+
+# Testing / QA / tooling
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Notebooks / logs / secrets
+.ipynb_checkpoints/
+*.log
+.env
