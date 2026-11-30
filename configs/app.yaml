@@ -1,0 +1,48 @@
+# Local Flask Demo App Configuration
+# Video-level ensemble thresholds (10% combined validation FPR) derived from:
+#   results/video_val_predictions_baseline.csv
+
+default_model: A
+
+models:
+  A:
+    name: Model_A_X
+    checkpoints:
+      - results/checkpoints/baseline/Model_A_X_seed0.pt
+      - results/checkpoints/baseline/Model_A_X_seed1.pt
+      - results/checkpoints/baseline/Model_A_X_seed2.pt
+    video_threshold_10pct_fpr: 0.350742
+    threshold_source: results/video_val_predictions_baseline.csv
+  C:
+    name: Model_C_both
+    checkpoints:
+      - results/checkpoints/baseline/Model_C_both_seed0.pt
+      - results/checkpoints/baseline/Model_C_both_seed1.pt
+      - results/checkpoints/baseline/Model_C_both_seed2.pt
+    video_threshold_10pct_fpr: 0.314847
+    threshold_source: results/video_val_predictions_baseline.csv
+
+preprocessing:
+  num_frames: 8
+  face_detector: retinaface_resnet50
+  face_conf: 0.9
+  crop_size: 224
+  crop_margin: 0.25
+  crop_jpeg_quality: 90
+  degrade:
+    blur_ksize: [3, 3]
+    blur_sigma: 0.75
+    scale_factor: 0.75
+    jpeg_quality: 65
+  gfpgan:
+    arch: clean
+    channel_multiplier: 2
+    upscale: 1
+    has_aligned: false
+    paste_back: true
+    weight: 0.3
+
+limits:
+  allowed_extensions: [mp4, mov, webm, avi]
+  max_file_mb: 50
+  max_duration_sec: 60

@@ -1,0 +1,78 @@
+{
+  "config": {
+    "train_variant": "baseline",
+    "arch_variant": "C",
+    "model_name": "Model_C_both",
+    "seed": 2,
+    "batch_size": 16,
+    "epochs": 20,
+    "patience": 5,
+    "backbone_lr": 3e-05,
+    "head_lr": 0.0003,
+    "weight_decay": 0.0001,
+    "early_stop_metric": "val_roc_auc_binary"
+  },
+  "backbone_name": "efficientnet_b0",
+  "input_size": [
+    3,
+    224,
+    224
+  ],
+  "normalisation": {
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "interpolation": "bicubic",
+    "crop_pct": 0.875
+  },
+  "best_epoch": 14,
+  "best_val_auc": 0.883229,
+  "calibrated_thresholds": {
+    "crop_tau_10pct": 0.455972,
+    "video_tau_10pct": 0.355621
+  },
+  "val_metrics": {
+    "crop_auc": 0.883229,
+    "video_auc": 0.928272,
+    "crop_cal_fake_recall": 0.668056,
+    "video_cal_fake_recall": 0.811111
+  },
+  "aggregation_rule": "mean",
+  "manifest_sha256": "901d2ff214a7d84d083a4d79e76d1dcab19a76b4eeb83534f7a081941397d8a6",
+  "preprocessing": {
+    "face_crop": {
+      "detector": "retinaface_resnet50",
+      "conf": 0.9,
+      "num_frames": 8,
+      "size": 224,
+      "margin": 0.25,
+      "quality": 90
+    },
+    "degradation": {
+      "blur_ksize": [
+        3,
+        3
+      ],
+      "blur_sigma": 0.75,
+      "scale_factor": 0.75,
+      "jpeg_quality": 65
+    },
+    "gfpgan": {
+      "model": "GFPGANv1.4",
+      "arch": "clean",
+      "channel_multiplier": 2,
+      "upscale": 1,
+      "bg_upsampler": null,
+      "has_aligned": false,
+      "paste_back": true,
+      "weight": 0.3
+    }
+  }
+}

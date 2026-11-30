@@ -37,15 +37,20 @@ pairs = sorted({tuple(sorted(p)) for p in zip(ids[0], ids[1])})
 
 rng = random.Random(a.seed)
 rng.shuffle(pairs)
-pairs = pairs[: a.pairs]
 
-n_train = int(0.7 * len(pairs)); n_val = int(0.15 * len(pairs))
-def split_of(i):
-    return "train" if i < n_train else "val" if i < n_train + n_val else "test"
+# Stable splits: assign every one of the 500 pairs to a split ONCE (70/15/15 over
+# the full shuffled list). Asking for fewer pairs takes the first part of each
+# split, so growing --pairs later only ADDS videos and never moves a video
+# from one split to another.
+total = len(pairs)
+n_tr, n_va = int(0.7 * total), int(0.15 * total)
+seg = {"train": pairs[:n_tr], "val": pairs[n_tr:n_tr + n_va], "test": pairs[n_tr + n_va:]}
+q_tr, q_va = int(0.7 * a.pairs), int(0.15 * a.pairs)
+quota = {"train": q_tr, "val": q_va, "test": a.pairs - q_tr - q_va}
+pairs = [(p, sp) for sp in ("train", "val", "test") for p in seg[sp][: quota[sp]]]
 
 rows = []
-for i, (x, y) in enumerate(pairs):
-    sp = split_of(i)
+for (x, y), sp in pairs:
     for p in (f"original/{x:03d}.mp4", f"original/{y:03d}.mp4"):
         rows.append((p, "REAL", sp, f"{x:03d}-{y:03d}"))
     for p in (f"Deepfakes/{x:03d}_{y:03d}.mp4", f"Deepfakes/{y:03d}_{x:03d}.mp4"):

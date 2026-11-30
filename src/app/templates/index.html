@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Explainable Deepfake Detection — Protatva-26</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <main class="page">
+    <div class="sheet">
+      <header class="header-bar">
+        <h1 class="header-title">Explainable Deepfake Detection for Digital Forensics</h1>
+        <span class="header-meta">Protatva-26 | Team Techtonic</span>
+      </header>
+
+      <!-- State 1: Upload -->
+      <section id="state-upload" class="section" aria-label="Upload video">
+        <div id="upload-error" class="error-banner hidden" role="alert"></div>
+
+        <form id="upload-form" action="/analyse" method="post" enctype="multipart/form-data">
+          <div id="dropzone" class="dropzone">
+            <div class="dropzone-actions">
+              <label for="video-input" class="btn btn-secondary">Choose video</label>
+              <input id="video-input" class="file-input-hidden" type="file" name="video" accept=".mp4,.mov,.webm,.avi,video/*">
+            </div>
+            <p class="muted" style="margin: 0 auto;">Drop a video here, or choose a file. Accepted: mp4, mov, webm, avi. Max 50 MB, 60 s.</p>
+            <div id="selected-file" class="selected-file hidden"></div>
+          </div>
+
+          <div class="options-grid">
+            <fieldset class="fieldset">
+              <legend>Model</legend>
+              <label class="radio-row">
+                <input type="radio" name="model_choice" value="A" checked>
+                <span>Model A — original frames only (recommended)</span>
+              </label>
+              <label class="radio-row">
+                <input type="radio" name="model_choice" value="C">
+                <span>Model C — original and enhanced frames</span>
+              </label>
+            </fieldset>
+
+            <label class="check-row">
+              <input id="enhancement-check" type="checkbox" name="enhancement_check" value="1">
+              <span>Also check how enhancement changes the score</span>
+            </label>
+          </div>
+
+          <div class="submit-row">
+            <button id="submit-btn" class="btn btn-primary" type="submit">Check video</button>
+          </div>
+        </form>
+      </section>
+
+      {% if samples %}
+      <section id="state-samples" class="section" aria-label="Sample videos">
+        <div class="samples-row">
+          <span class="muted">Try a sample:</span>
+          {% for s in samples %}
+            <button type="button" class="btn btn-sample sample-btn" data-sample="{{ s.filename }}">{{ s.label }}</button>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- State 2: Analysing -->
+      <section id="state-analysing" class="section hidden" aria-label="Analysing video" aria-live="polite">
+        <div class="analysing-head">
+          <h2 class="section-title" style="margin:0;">Screening video</h2>
+          <span id="elapsed-timer" class="muted num">Elapsed 00:00</span>
+        </div>
+
+        <ol id="stage-list" class="stage-list">
+          <li class="stage-item" data-stage="sampling"><span class="stage-icon"></span><span>Preparing 8 frames</span></li>
+          <li class="stage-item" data-stage="face"><span class="stage-icon"></span><span>Finding the face</span></li>
+          <li id="stage-enhance" class="stage-item" data-stage="enhance"><span class="stage-icon"></span><span>Enhancing frames</span></li>
+          <li class="stage-item" data-stage="score"><span class="stage-icon"></span><span>Scoring</span></li>
+          <li class="stage-item" data-stage="gradcam"><span class="stage-icon"></span><span>Building heatmaps</span></li>
+        </ol>
+
+        <button id="cancel-btn" type="button" class="btn btn-secondary">Cancel</button>
+      </section>
+
+      <!-- State 3: Result -->
+      <div id="state-result" class="hidden">
+        <section class="section" aria-label="Verdict">
+          <div id="result-notices"></div>
+          <p id="verdict-line" class="verdict-line"></p>
+          <div class="scale-wrap">
+            <div class="scale-track" aria-hidden="true">
+              <div id="main-thresh" class="scale-thresh"></div>
+              <div id="main-marker" class="scale-marker"></div>
+            </div>
+            <div class="scale-labels num">
+              <span>0.00 (genuine)</span>
+              <span>1.00 (manipulated)</span>
+            </div>
+            <div class="scale-legend num">
+              <span id="main-score-label"></span>
+              <span id="main-thresh-label"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-label="Frame by frame">
+          <h2 class="section-title">Frame by frame</h2>
+          <div id="frame-strip" class="frame-strip"></div>
+          <p class="muted" style="margin-top:10px; margin-bottom:0;">Outlined frames are the 3 highest-scoring frames. Select an outlined frame to inspect its heatmap below.</p>
+        </section>
+
+        <section class="section" aria-label="Where the model looked">
+          <h2 id="cam-heading" class="section-title">Where the model looked</h2>
+          <div id="cam-tabs" class="tab-bar hidden" role="tablist" aria-label="Model C streams">
+            <button id="tab-x" class="tab-btn" type="button" role="tab" aria-selected="true">As uploaded</button>
+            <button id="tab-enh" class="tab-btn" type="button" role="tab" aria-selected="false">Enhanced</button>
+          </div>
+          <div class="cam-pair">
+            <figure class="cam-figure">
+              <img id="cam-input-img" src="" alt="Selected face crop">
+              <figcaption id="cam-input-cap"></figcaption>
+            </figure>
+            <figure class="cam-figure">
+              <img id="cam-overlay-img" src="" alt="Grad-CAM attention overlay">
+              <figcaption id="cam-overlay-cap"></figcaption>
+            </figure>
+          </div>
+          <div class="cam-legend">
+            <span>Low attention</span>
+            <span class="cam-legend-bar" aria-hidden="true"></span>
+            <span>High attention</span>
+          </div>
+        </section>
+
+        <section id="enh-check-section" class="section hidden" aria-label="Enhancement check">
+          <h2 class="section-title">Enhancement check</h2>
+          <div class="enh-compare">
+            <div class="enh-col">
+              <div class="muted">As uploaded (standard path)</div>
+              <div id="enh-std-score" class="num" style="font-weight:600; margin:6px 0;"></div>
+              <div class="scale-track" aria-hidden="true">
+                <div id="enh-std-thresh" class="scale-thresh"></div>
+                <div id="enh-std-marker" class="scale-marker"></div>
+              </div>
+            </div>
+            <div class="enh-col">
+              <div class="muted">After enhancement</div>
+              <div id="enh-alt-score" class="num" style="font-weight:600; margin:6px 0;"></div>
+              <div class="scale-track" aria-hidden="true">
+                <div id="enh-alt-thresh" class="scale-thresh"></div>
+                <div id="enh-alt-marker" class="scale-marker"></div>
+              </div>
+            </div>
+          </div>
+          <p id="enh-summary-sentence" style="margin-top:12px; margin-bottom:0;"></p>
+        </section>
+
+        <section class="section" aria-label="About these results">
+          <details id="about-details" class="about-details" open>
+            <summary>About these results</summary>
+            <ul>
+              <li>Trained and tested on FaceForensics++ (c23, Deepfakes method only).</li>
+              <li>The threshold flags about 10% of genuine faces in validation.</li>
+              <li>Genuine faces that were AI-enhanced are flagged more often.</li>
+              <li>This is a screening aid, not forensic proof.</li>
+              <li>Heatmaps show where the model looked, not evidence of manipulation.</li>
+            </ul>
+          </details>
+        </section>
+
+        <section class="section" aria-label="Run details">
+          <p id="run-smallprint" class="muted num"></p>
+          <div class="footer-actions no-print">
+            <button id="reset-btn" type="button" class="btn btn-primary">Check another video</button>
+            <button id="pdf-btn" type="button" class="btn btn-secondary">Save as PDF</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
