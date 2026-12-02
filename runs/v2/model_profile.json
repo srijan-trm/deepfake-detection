@@ -1,0 +1,58 @@
+{
+  "A_effnet_b0": {
+    "total_params": 4336512,
+    "trainable_params": 4336512,
+    "gflops_bs1": 0.7697,
+    "batch_size": 16,
+    "latency_ms_per_batch": 9.926,
+    "latency_ms_per_sample": 0.6204
+  },
+  "B_effnet_b0": {
+    "total_params": 4336512,
+    "trainable_params": 4336512,
+    "gflops_bs1": 0.7697,
+    "batch_size": 16,
+    "latency_ms_per_batch": 9.233,
+    "latency_ms_per_sample": 0.5771
+  },
+  "C_late_sep": {
+    "total_params": 9330948,
+    "trainable_params": 9330948,
+    "gflops_bs1": 1.5408,
+    "batch_size": 16,
+    "latency_ms_per_batch": 14.977,
+    "latency_ms_per_sample": 0.9361
+  },
+  "C_resid_sep": {
+    "total_params": 9785380,
+    "trainable_params": 9785380,
+    "gflops_bs1": 1.9094,
+    "batch_size": 16,
+    "latency_ms_per_batch": 15.072,
+    "latency_ms_per_sample": 0.942
+  },
+  "C_early": {
+    "total_params": 4337376,
+    "trainable_params": 4337376,
+    "gflops_bs1": 0.7914,
+    "batch_size": 16,
+    "latency_ms_per_batch": 10.687,
+    "latency_ms_per_sample": 0.6679
+  },
+  "C_late_shared": {
+    "total_params": 5323400,
+    "trainable_params": 5323400,
+    "gflops_bs1": 1.5408,
+    "batch_size": 16,
+    "latency_ms_per_batch": 14.735,
+    "latency_ms_per_sample": 0.9209
+  },
+  "A_param_matched_b2": {
+    "total_params": 8062726,
+    "trainable_params": 8062726,
+    "gflops_bs1": 1.3158,
+    "batch_size": 16,
+    "latency_ms_per_batch": 21.322,
+    "latency_ms_per_sample": 1.3327
+  }
+}
