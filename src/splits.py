@@ -254,12 +254,15 @@ def build_v2_splits(
     seed: int = 2026,
     min_frames: int = 12,
     max_pairs: int = 0,
-    workers: int = 8,
+    allowed_pair_ids: set[str] | None = None,
+    workers: int = 4,
     train_ratio: float = 0.70,
     val_ratio: float = 0.15,
 ) -> tuple[pd.DataFrame, dict]:
     """Validate all raw videos, drop bad pairs, split components, and write splits.json + manifest_v2.csv."""
     components = discover_ffpp_components(raw_dir)
+    if allowed_pair_ids is not None:
+        components = [c for c in components if c["pair_id"] in allowed_pair_ids]
     if max_pairs > 0:
         components = components[:max_pairs]
 
