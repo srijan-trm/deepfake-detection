@@ -57,6 +57,8 @@ def create_v2_app(ctx: V2AppContext | None = None) -> Flask:
         static_folder=str(app_dir / "static"),
     )
     app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
+    app.jinja_env.auto_reload = True
 
     if ctx is None:
         ctx = V2AppContext.create()
@@ -146,10 +148,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Run v2 deepfake detection demo server.")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=5001)
+    ap.add_argument("--reload", action="store_true", help="Enable full Python auto-reloader (HTML templates always auto-reload).")
     args = ap.parse_args()
     os.chdir(PROJECT_ROOT)
     app = create_v2_app()
-    app.run(host=args.host, port=args.port, debug=False, threaded=True)
+    app.run(host=args.host, port=args.port, debug=args.reload, use_reloader=args.reload, threaded=True)
 
 
 if __name__ == "__main__":
