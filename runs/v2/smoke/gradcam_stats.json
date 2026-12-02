@@ -1,0 +1,65 @@
+{
+  "c_family": "Model_C_resid",
+  "sanity_spearman_trained_vs_random": {
+    "A_d": -0.0978,
+    "C_d": 0.4088,
+    "C_e": 0.0908
+  },
+  "categories": {
+    "TP": {
+      "total_in_test": 2,
+      "rendered": 2,
+      "fig_path": "runs/v2/smoke/figs/gradcam_TP.png",
+      "mean_central_mass": {
+        "A_d": 0.3521,
+        "C_d": 0.3445,
+        "C_e": 0.4181,
+        "C_fused": 0.3778
+      }
+    },
+    "TN": {
+      "total_in_test": 20,
+      "rendered": 2,
+      "fig_path": "runs/v2/smoke/figs/gradcam_TN.png",
+      "mean_central_mass": {
+        "A_d": 0.4398,
+        "C_d": 0.4801,
+        "C_e": 0.3886,
+        "C_fused": 0.4473
+      }
+    },
+    "FP": {
+      "total_in_test": 4,
+      "rendered": 2,
+      "fig_path": "runs/v2/smoke/figs/gradcam_FP.png",
+      "mean_central_mass": {
+        "A_d": 0.4442,
+        "C_d": 0.4134,
+        "C_e": 0.4133,
+        "C_fused": 0.4223
+      }
+    },
+    "FN": {
+      "total_in_test": 22,
+      "rendered": 2,
+      "fig_path": "runs/v2/smoke/figs/gradcam_FN.png",
+      "mean_central_mass": {
+        "A_d": 0.3619,
+        "C_d": 0.3875,
+        "C_e": 0.3154,
+        "C_fused": 0.3579
+      }
+    },
+    "FP_u1_real": {
+      "total_in_test": 3,
+      "rendered": 2,
+      "fig_path": "runs/v2/smoke/figs/gradcam_FP_u1_real.png",
+      "mean_central_mass": {
+        "A_d": 0.4442,
+        "C_d": 0.4134,
+        "C_e": 0.4133,
+        "C_fused": 0.4223
+      }
+    }
+  }
+}
