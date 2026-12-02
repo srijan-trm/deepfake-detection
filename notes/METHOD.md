@@ -19,7 +19,7 @@ r  = clamp((e - d) * 5.0, -1, 1)      (scaled residual after paired augmentation
 Models **only ever see `d` and `e` (and `r`)**. Neither `x` nor `x'` is ever passed to any classifier.
 
 ### Deterministic Per-Sample Seeding
-Every sample uses a deterministic 64-bit integer seed derived from `SHA-256(f"{video_id}|{crop_idx}|{variant}")` (`make_sample_seed`). Cached `d` and `e` images are stored as lossless RGB PNGs with identical size (`224×224`), colour space (`RGB`), and PNG compression settings so file format or encoder metadata is never a label cue.
+Every sample uses a deterministic 64-bit NumPy seed derived from `SHA-256(f"{video_id}|{crop_idx}|{variant}")` (`make_sample_seed`) for degradation `D` and cache assignment. Cached `d` and `e` images are stored as lossless RGB PNGs with identical size (`224×224`), colour space (`RGB`), and PNG compression settings so file format or encoder metadata is never a label cue. Note that `src/pairs.py:enhance_rgb` does **not** seed PyTorch before calling GFPGAN (`GFPGANv1Clean` runs with `randomize_noise=True`, introducing ~0.01–0.02 dB jitter per call); for reproducible live serving, `app_v2/pipeline.py` seeds `torch` deterministically from `(video_sha256, crop_idx)` before each GFPGAN call.
 
 ---
 
@@ -40,7 +40,7 @@ Applied in uint8 RGB in the fixed order: **Gaussian blur → downscale → upsca
 
 ## 3. Enhancement `E(d)` & Failure Guard
 
-- **Model**: `GFPGANv1.4` (`arch="clean"`, `channel_multiplier=2`, `upscale=1`, `bg_upsampler=None`), `has_aligned=False`, `paste_back=True`, `weight=0.3`, run under `fp16` autocast (`batch_size=1`).
+- **Model**: `GFPGANv1.4` (`arch="clean"`, `channel_multiplier=2`, `upscale=1`, `bg_upsampler=None`), `has_aligned=False`, `paste_back=True`, **default full-strength restoration (weight is ignored by v1.4)** (`GFPGANv1Clean.forward` swallows `weight` in `**kwargs`), run under `fp16` autocast (`batch_size=1`).
 - **512-Resize Geometry Trick**: Before calling GFPGAN, `d` (`224×224`) is upscaled to `512×512` (`INTER_CUBIC`) so GFPGAN's internal detector reliably locates facial landmarks; the restored image is resized back to `224×224` with `INTER_AREA`.
 - **No Silent Substitution**: If GFPGAN detects no face or raises an error (`enh_ok=False`), the sample is **dropped** from `cache_manifest.csv` (never replaced by `d`).
 - **Label-Leakage Guard**: Real vs. fake enhancement failure rates are audited per split and severity; any discrepancy `> 2.0` percentage points halts cache generation (`0.0 pp` observed in v2).
@@ -50,7 +50,7 @@ Applied in uint8 RGB in the fixed order: **Gaussian blur → downscale → upsca
 ## 4. Upstream Beautification `U(x)` & Why Enhancement Is Balanced Across Labels
 
 `u ∈ {0, 1}` simulates whether an uploaded face was already beautified upstream before entering the forensic pipeline:
-- **Upstream Enhancer**: `U(x)` runs `GFPGANv1.4` with `weight ~ U[0.3, 1.0]` using the same `512×512` geometry-preserving pipeline. *(Note: `realesrgan` is not installed in `.venv`, so `GFPGANv1.4` was used consistently rather than silently substituting another enhancer.)*
+- **Upstream Enhancer**: `U(x)` runs `GFPGANv1.4` using **default full-strength restoration (weight is ignored by v1.4)** (a nominal `w ~ U[0.3, 1.0]` was sampled for logging only) through the same `512×512` geometry-preserving pipeline. *(Note: `realesrgan` is not installed in `.venv`, so `GFPGANv1.4` was used consistently rather than silently substituting another enhancer.)*
 - **Why `u` Must Be Balanced Across Both REAL and FAKE**:
   In v1, `REAL` used `(deg, enh)` while `ENHANCED-REAL` duplicated the same crops as `(enh, enh2)`, and `FAKE` mixed 50/50 `(deg, enh)` and `(enh, enh2)`. That conflated enhancement pass count with class identity.
   In v2, `u ~ Bernoulli(0.3)` is applied **independently and equally to both REAL and FAKE** in training, and `val`/`test` evaluate both `u=0` and `u=1` on **both** REAL and FAKE (`90 REAL u=0`, `90 ENHANCED-REAL u=1`, `90 FAKE u=0`, `90 FAKE u=1`). Furthermore, `GroupBalancedSampler` balances all 4 `(REAL/FAKE × u)` groups evenly in every training batch. Consequently, enhancement status cannot serve as a shortcut for the fake/real decision, while the 3-class auxiliary head (`REAL / ENHANCED-REAL / FAKE`, weight `0.3`) remains strictly secondary to the primary binary objective.

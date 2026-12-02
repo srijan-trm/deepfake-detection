@@ -1000,17 +1000,17 @@
         `Spatial Attribution (Grad-CAM) — Crop #${crop.crop_idx + 1} · Frame ${crop.frame_idx} (P = ${crop.p_fake.toFixed(3)})`;
 
       if (currentStream === "e" && crop.cam_e_b64) {
-        inImg.src = `data:image/jpeg;base64,${crop.e_b64}`;
+        inImg.src = `data:image/png;base64,${crop.e_b64}`;
         ovImg.src = `data:image/png;base64,${crop.cam_e_b64}`;
         inCap.textContent = `Restored face reference (PSNR ${crop.psnr_d_e?.toFixed(1)} dB · SSIM ${crop.ssim_d_e?.toFixed(3)})`;
         ovCap.textContent = "Restoration-stream Grad-CAM";
       } else if (currentStream === "fused" && crop.cam_fused_b64) {
-        inImg.src = `data:image/jpeg;base64,${crop.d_b64}`;
+        inImg.src = `data:image/png;base64,${crop.d_b64}`;
         ovImg.src = `data:image/png;base64,${crop.cam_fused_b64}`;
         inCap.textContent = "Original face crop";
         ovCap.textContent = "Fused dual-stream Grad-CAM";
       } else {
-        inImg.src = `data:image/jpeg;base64,${crop.d_b64}`;
+        inImg.src = `data:image/png;base64,${crop.d_b64}`;
         ovImg.src = `data:image/png;base64,${crop.cam_d_b64}`;
         inCap.textContent = "Original face crop";
         ovCap.textContent = hasDual ? "Input-stream Grad-CAM" : `${displayModelName(currentData.model_choice)} Grad-CAM`;
@@ -1067,7 +1067,7 @@
         const isHigh = c.p_fake >= data.threshold;
         btn.className = `frame-cell ${c.in_top4 ? "top4" : ""} ${isHigh ? "flagged" : ""}`;
         btn.innerHTML = `
-          <img class="frame-thumb" src="data:image/jpeg;base64,${c.d_b64}" alt="Crop ${c.crop_idx + 1}">
+          <img class="frame-thumb" src="data:image/png;base64,${c.d_b64}" alt="Crop ${c.crop_idx + 1}">
           <div class="frame-bar-track"><div class="frame-bar-fill ${isHigh ? "high" : ""}" style="width:${(c.p_fake * 100).toFixed(1)}%"></div></div>
           <div class="frame-meta num"><span>${c.p_fake.toFixed(2)}</span><span class="${c.in_top4 ? "top4-badge" : ""}">${c.in_top4 ? "TOP 4" : `f${c.frame_idx}`}</span></div>
         `;

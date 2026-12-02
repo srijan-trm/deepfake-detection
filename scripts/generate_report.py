@@ -38,6 +38,10 @@ def build_results_markdown(runs_dir: Path, data_dir: Path) -> str:
     training = _load_json(train_p) if train_p.is_file() else None
     grad_p = runs_dir / "gradcam_stats.json"
     gradcam = _load_json(grad_p) if grad_p.is_file() else None
+    sev_sig_p = runs_dir / "severity_signal.json"
+    sev_sig = _load_json(sev_sig_p) if sev_sig_p.is_file() else None
+    ws_p = runs_dir / "tmp_weight_sweep" / "weight_sweep_summary.json"
+    weight_sweep = _load_json(ws_p) if ws_p.is_file() else None
 
     c_fam = next((k for k in test_m["models"] if k.startswith("Model_C")), None)
     lines: list[str] = []
@@ -73,6 +77,10 @@ def build_results_markdown(runs_dir: Path, data_dir: Path) -> str:
         b_auc = test_m["models"]["Model_B"]["ensemble"]["binary"]["auc"]
         add(
             f"- **`{c_fam}` vs `Model_B` (`e` alone)**: `{c_fam}` significantly outperforms `Model_B` (`{b_auc:.4f}`, `diff = {d_cb['diff']:+.4f}`, `95% CI = {d_cb['ci95']}`)."
+        )
+    if weight_sweep is not None:
+        add(
+            "- **GFPGANv1.4 `weight` sweep & pair signal diagnostic**: `GFPGANv1.4` (`GFPGANv1Clean.forward`) ignores the `weight` argument via `**kwargs` and applies **default full-strength restoration (weight is ignored by v1.4)** across `0.3–1.0` (only `~0.01–0.02 dB` `randomize_noise=True` jitter differs). Single-feature `PSNR(d,e)` and `SSIM(d,e)` real-vs-fake AUCs remain weak across all degradation severities (`sep AUC ~0.52–0.59`)."
         )
     add("")
 
@@ -128,6 +136,48 @@ def build_results_markdown(runs_dir: Path, data_dir: Path) -> str:
                 f"{d['ssim_pos_mean']:.4f} / {d['ssim_neg_mean']:.4f} | {d['ssim_auc']:.4f} |"
             )
     add("")
+
+    if sev_sig is not None:
+        add("### Pair Signal Across Severities (`severity_signal.json`, Train `u=0` Only)")
+        add("")
+        add("| Severity | `n` (`REAL/FAKE`) | PSNR `REAL` (`mean ± sd`) | PSNR `FAKE` (`mean ± sd`) | PSNR AUC (`sep`) | SSIM `REAL` (`mean ± sd`) | SSIM `FAKE` (`mean ± sd`) | SSIM AUC (`sep`) |")
+        add("|---|---:|---:|---:|---:|---:|---:|---:|")
+        for sev in ("none", "mild", "medium", "strong"):
+            s = sev_sig["by_severity"][sev]
+            add(
+                f"| `{sev}` | {s['n_total']} (`{s['n_real']}/{s['n_fake']}`) | "
+                f"{s['psnr_real_mean']:.2f} ± {s['psnr_real_std']:.2f} | "
+                f"{s['psnr_fake_mean']:.2f} ± {s['psnr_fake_std']:.2f} | "
+                f"{s['psnr_auc']:.4f} (`{s['psnr_sep_auc']:.4f}`) | "
+                f"{s['ssim_real_mean']:.4f} ± {s['ssim_real_std']:.4f} | "
+                f"{s['ssim_fake_mean']:.4f} ± {s['ssim_fake_std']:.4f} | "
+                f"{s['ssim_auc']:.4f} (`{s['ssim_sep_auc']:.4f}`) |"
+            )
+        add("")
+
+    if weight_sweep is not None:
+        add("### GFPGANv1.4 Weight Sweep (`tmp_weight_sweep/weight_sweep_summary.json`, 300 Train `medium` Crops, `u=0`)")
+        add("")
+        add("| Weight | `n` (`fails`) | PSNR `REAL` (`mean ± sd`) | PSNR `FAKE` (`mean ± sd`) | PSNR AUC (`sep`) | SSIM `REAL` (`mean ± sd`) | SSIM `FAKE` (`mean ± sd`) | SSIM AUC (`sep`) |")
+        add("|---|---:|---:|---:|---:|---:|---:|---:|")
+        for wk, s in weight_sweep["by_weight"].items():
+            add(
+                f"| `{wk}` | {s['n_total']} (`{s['enh_fail_count']}`) | "
+                f"{s['psnr_real_mean']:.2f} ± {s['psnr_real_std']:.2f} | "
+                f"{s['psnr_fake_mean']:.2f} ± {s['psnr_fake_std']:.2f} | "
+                f"{s['psnr_auc']:.4f} (`{s['psnr_sep_auc']:.4f}`) | "
+                f"{s['ssim_real_mean']:.4f} ± {s['ssim_real_std']:.4f} | "
+                f"{s['ssim_fake_mean']:.4f} ± {s['ssim_fake_std']:.4f} | "
+                f"{s['ssim_auc']:.4f} (`{s['ssim_sep_auc']:.4f}`) |"
+            )
+        add("")
+        add(
+            "- **Finding**: Recomputing `e` across GFPGAN weights `0.3`, `0.5`, `0.7`, and `1.0` yields virtually identical PSNR/SSIM distributions "
+            "and AUCs (`~0.4215` / `~0.4121`; `max |ΔPSNR| = 0.0185 dB` due solely to StyleGAN `randomize_noise=True`). "
+            "`GFPGANv1.4` (`GFPGANv1Clean.forward`) ignores `weight` via unused `**kwargs` and applies **default full-strength restoration (weight is ignored by v1.4)** "
+            "for both `E(d)` and `U(x)`. Across all four severities, naive `PSNR(d, e)` and `SSIM(d, e)` AUC remains weak (`sep AUC ~0.52–0.59`)."
+        )
+        add("")
 
     # 4. Model Complexity & Screening
     if profile is not None:
@@ -267,7 +317,7 @@ def build_results_markdown(runs_dir: Path, data_dir: Path) -> str:
     )
     add(
         "3. **Speed Mode & single enhancer family**: Val/test evaluated `mild` degradation only (`6` crops/video), and because "
-        "`realesrgan` is not installed in `.venv`, both `U(x)` and `E(d)` used `GFPGANv1.4`; generalization to unseen "
+        "`realesrgan` is not installed in `.venv`, both `U(x)` and `E(d)` used `GFPGANv1.4` with default full-strength restoration (weight is ignored by v1.4); generalization to unseen "
         "upstream enhancers (e.g., Real-ESRGAN, CodeFormer) remains unverified."
     )
     add(

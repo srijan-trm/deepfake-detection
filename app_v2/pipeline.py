@@ -7,6 +7,7 @@ directly from src/pairs.py, src/data.py, src/eval_metrics.py, and scripts/gradca
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import json
 import time
@@ -22,7 +23,7 @@ from PIL import Image
 from scripts.gradcam_v2 import compute_v2_gradcam, overlay_cam_rgb
 from src.data import PairedTransform
 from src.eval_metrics import load_v2_checkpoint, sigmoid_np
-from src.pairs import build_pair, create_gfpgan_restorer, extract_crops_from_video
+from src.pairs import build_pair, create_gfpgan_restorer, extract_crops_from_video, make_sample_seed
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +37,22 @@ class AppV2Error(RuntimeError):
         self.code = code
         self.message = message
         self.status_code = status_code
+
+
+def _file_sha256_prefix(path: Path, n_chars: int = 16) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        while chunk := fh.read(1024 * 1024):
+            h.update(chunk)
+    return h.hexdigest()[:n_chars]
+
+
+def _seed_torch(seed: int, device: torch.device) -> None:
+    """Seed PyTorch RNGs deterministically (stabilizes GFPGAN randomize_noise=True)."""
+    s = int(seed) & 0xFFFFFFFF
+    torch.manual_seed(s)
+    if device.type == "cuda" and torch.cuda.is_available():
+        torch.cuda.manual_seed_all(s)
 
 
 def _rgb_to_b64(img_rgb: np.ndarray) -> str:
@@ -111,13 +128,17 @@ def analyze_video_v2(
     if len(crops) < num_crops:
         warnings.append(f"Face detected in {len(crops)} of {num_crops} sampled frames.")
 
+    video_key = f"app_{_file_sha256_prefix(video_path)}"
     valid_pairs = []
     enh_failures = 0
     for c in crops:
+        crop_idx = int(c["crop_idx"])
+        crop_seed = make_sample_seed(video_key, crop_idx, "app_none")
+        _seed_torch(crop_seed, ctx.device)
         res = build_pair(
             x_rgb=c["x_rgb"],
-            video_id="upload",
-            crop_idx=int(c["crop_idx"]),
+            video_id=video_key,
+            crop_idx=crop_idx,
             variant="app_none",
             severity="none",
             u=0,

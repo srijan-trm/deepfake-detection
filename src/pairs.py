@@ -24,7 +24,7 @@ LOGGER = logging.getLogger(__name__)
 CROP_SIZE = 224
 CROP_MARGIN = 1.3
 GFPGAN_ALIGNED_SIZE = 512
-DEFAULT_E_WEIGHT = 0.3
+DEFAULT_E_WEIGHT = 0.3  # Nominal API arg; GFPGANv1.4 (GFPGANv1Clean) uses default full-strength restoration (weight is ignored by v1.4)
 
 # Exact parameters of old "variant e" (from src/enhance/degrade_and_enhance.py & SPEC.md)
 VARIANT_E_MILD_PARAMS = {
@@ -295,8 +295,10 @@ def enhance_rgb(
     weight: float = DEFAULT_E_WEIGHT,
     use_fp16: bool = True,
 ) -> tuple[np.ndarray | None, bool, str | None]:
-    """Run E(img): resize to 512x512 (bicubic), GFPGAN (aligned=False, paste_back=True), resize to 224 (INTER_AREA).
+    """Run E(img): resize to 512x512 (bicubic), GFPGANv1.4 default full-strength restoration (weight is ignored by v1.4), resize to 224 (INTER_AREA).
 
+    Note: Does NOT seed PyTorch before calling restorer.enhance; GFPGANv1Clean runs with
+    randomize_noise=True unless the caller seeds torch beforehand.
     Never substitutes img_rgb on failure; returns (None, False, error_reason).
     """
     h, w = img_rgb.shape[:2]
@@ -337,8 +339,9 @@ def upstream_beautify_rgb(
 ) -> tuple[np.ndarray | None, bool, str, str | None]:
     """Apply U(x) upstream beautification.
 
-    Uses GFPGAN with weight ~ U[0.3, 1.0]. Real-ESRGAN is checked and explicitly logged as
-    unavailable if missing, using GFPGAN consistently per spec.
+    Samples a nominal weight ~ U[0.3, 1.0] for metadata logging only; GFPGANv1.4 (GFPGANv1Clean)
+    applies default full-strength restoration (weight is ignored by v1.4). Real-ESRGAN is checked
+    and explicitly logged as unavailable if missing, using GFPGAN consistently per spec.
     """
     global _REALESRGAN_WARNED
     if not _REALESRGAN_WARNED and not check_realesrgan_available():

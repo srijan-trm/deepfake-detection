@@ -95,3 +95,17 @@ def test_analyze_real_and_fake_v2_test_videos(v2_client) -> None:
     df = rf.get_json()
     assert df["verdict"] == "FAKE"
     assert "not forensic proof" in df["disclaimer"]
+
+    # Repeated uploads of the identical video must yield deterministic outputs
+    with (Path("data/raw/ff_c23") / test_fake).open("rb") as f:
+        rf2 = v2_client.post(
+            "/analyze",
+            data={"video": (f, Path(test_fake).name), "model_choice": "Model_C_resid"},
+            content_type="multipart/form-data",
+        )
+    assert rf2.status_code == 200
+    df2 = rf2.get_json()
+    assert df2["p_fake"] == df["p_fake"]
+    assert [c["p_fake"] for c in df2["per_crop"]] == [c["p_fake"] for c in df["per_crop"]]
+    assert [c["psnr_d_e"] for c in df2["per_crop"]] == [c["psnr_d_e"] for c in df["per_crop"]]
+    assert [c["ssim_d_e"] for c in df2["per_crop"]] == [c["ssim_d_e"] for c in df["per_crop"]]
