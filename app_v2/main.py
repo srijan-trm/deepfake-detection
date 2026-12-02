@@ -1,0 +1,156 @@
+"""v2 Forensic Deepfake Detection Demo Web App (Flask).
+
+Serves the 3-seed v2 ensembles (Model_C_resid default, Model_A_b2, Model_A)
+on http://127.0.0.1:5001 so it never conflicts with the v1 demo.
+
+Run:
+  python -m app_v2.main
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import tempfile
+import uuid
+from pathlib import Path
+
+import cv2
+from flask import Flask, jsonify, render_template, request
+
+from app_v2.pipeline import AppV2Error, PROJECT_ROOT, V2AppContext, analyze_video_v2
+
+
+ALLOWED_EXTS = {".mp4", ".mov", ".webm", ".avi"}
+MAX_UPLOAD_MB = 100
+
+
+def _is_valid_video_file(path: Path) -> bool:
+    cap = cv2.VideoCapture(str(path))
+    if not cap.isOpened():
+        cap.release()
+        return False
+    ok, frame = cap.read()
+    cap.release()
+    return bool(ok and frame is not None)
+
+
+def _list_samples() -> list[dict[str, str]]:
+    samples_dir = PROJECT_ROOT / "src" / "app" / "static" / "samples"
+    if not samples_dir.is_dir():
+        return []
+    out = []
+    for p in sorted(samples_dir.iterdir()):
+        if p.is_file() and p.suffix.lower() in ALLOWED_EXTS:
+            nl = p.name.lower()
+            label = "Genuine Sample" if ("genuine" in nl or "real" in nl) else ("Deepfake Sample" if "fake" in nl else p.stem)
+            out.append({"filename": p.name, "label": label})
+    return out
+
+
+def create_v2_app(ctx: V2AppContext | None = None) -> Flask:
+    app_dir = Path(__file__).resolve().parent
+    app = Flask(
+        __name__,
+        template_folder=str(app_dir / "templates"),
+        static_folder=str(app_dir / "static"),
+    )
+    app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
+
+    if ctx is None:
+        ctx = V2AppContext.create()
+
+    samples_dir = PROJECT_ROOT / "src" / "app" / "static" / "samples"
+
+    @app.errorhandler(413)
+    def too_large(_err):
+        return jsonify({"error_code": "oversized", "error_message": f"File exceeds {MAX_UPLOAD_MB} MB limit."}), 413
+
+    @app.get("/")
+    def index():
+        return render_template(
+            "index.html",
+            samples=_list_samples(),
+            thresholds=ctx.eval_config["thresholds"],
+            max_mb=MAX_UPLOAD_MB,
+        )
+
+    @app.get("/health")
+    def health():
+        return jsonify({"status": "ok", "models": list(ctx.ensembles.keys()), "device": str(ctx.device)})
+
+    @app.post("/analyze")
+    def analyze():
+        uploaded = request.files.get("video")
+        if uploaded is None or not uploaded.filename:
+            return jsonify({"error_code": "missing_file", "error_message": "Please choose a video file."}), 400
+
+        ext = Path(uploaded.filename).suffix.lower()
+        if ext not in ALLOWED_EXTS:
+            return jsonify({
+                "error_code": "invalid_extension",
+                "error_message": f"Unsupported file type '{ext}'. Allowed: mp4, mov, webm, avi.",
+            }), 400
+
+        model_choice = request.form.get("model_choice", "Model_C_resid")
+        if model_choice not in ctx.ensembles:
+            return jsonify({"error_code": "invalid_model", "error_message": f"Unknown model '{model_choice}'."}), 400
+
+        tmp_dir = Path(tempfile.gettempdir())
+        tmp_path = tmp_dir / f"v2_upload_{uuid.uuid4().hex}{ext}"
+        try:
+            uploaded.save(str(tmp_path))
+            if not _is_valid_video_file(tmp_path):
+                return jsonify({
+                    "error_code": "unreadable_video",
+                    "error_message": "Video could not be decoded by OpenCV.",
+                }), 400
+            result = analyze_video_v2(tmp_path, ctx=ctx, model_choice=model_choice, num_crops=8)
+            return jsonify(result), 200
+        except AppV2Error as exc:
+            return jsonify({"error_code": exc.code, "error_message": exc.message}), exc.status_code
+        except Exception as exc:
+            return jsonify({"error_code": "internal_error", "error_message": str(exc)}), 500
+        finally:
+            tmp_path.unlink(missing_ok=True)
+
+    @app.post("/analyze-sample")
+    def analyze_sample():
+        payload = request.get_json(silent=True) or {}
+        sample_name = Path(str(payload.get("sample", ""))).name
+        sample_path = samples_dir / sample_name
+        if not sample_name or not sample_path.is_file():
+            return jsonify({"error_code": "missing_sample", "error_message": "Sample clip not found."}), 404
+
+        model_choice = str(payload.get("model_choice", "Model_C_resid"))
+        if model_choice not in ctx.ensembles:
+            return jsonify({"error_code": "invalid_model", "error_message": f"Unknown model '{model_choice}'."}), 400
+
+        tmp_path = Path(tempfile.gettempdir()) / f"v2_sample_{uuid.uuid4().hex}{sample_path.suffix}"
+        try:
+            shutil.copyfile(sample_path, tmp_path)
+            result = analyze_video_v2(tmp_path, ctx=ctx, model_choice=model_choice, num_crops=8)
+            return jsonify(result), 200
+        except AppV2Error as exc:
+            return jsonify({"error_code": exc.code, "error_message": exc.message}), exc.status_code
+        except Exception as exc:
+            return jsonify({"error_code": "internal_error", "error_message": str(exc)}), 500
+        finally:
+            tmp_path.unlink(missing_ok=True)
+
+    return app
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Run v2 deepfake detection demo server.")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=5001)
+    args = ap.parse_args()
+    os.chdir(PROJECT_ROOT)
+    app = create_v2_app()
+    app.run(host=args.host, port=args.port, debug=False, threaded=True)
+
+
+if __name__ == "__main__":
+    main()

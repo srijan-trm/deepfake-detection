@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>v2 Explainable Deepfake Forensics — Protatva-26</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-glow: radial-gradient(circle at 18% 8%, rgba(56, 189, 248, 0.14), transparent 40%),
+                 radial-gradient(circle at 82% 14%, rgba(129, 140, 248, 0.16), transparent 42%);
+      --card: #111a2e;
+      --card-2: #16223b;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      background-image: var(--bg-glow);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 18px 24px; border-radius: var(--radius);
+      background: linear-gradient(135deg, rgba(17,26,46,0.96), rgba(22,34,59,0.9));
+      border: 1px solid var(--border); box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      margin-bottom: 22px;
+    }
+    .brand-title { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+    .brand-sub { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 600; background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 22px; margin-bottom: 20px; box-shadow: 0 10px 26px rgba(0,0,0,0.28);
+    }
+    .section-title { font-size: 1rem; font-weight: 650; margin: 0 0 14px; color: #e2e8f0; display: flex; align-items: center; gap: 8px; }
+    .dropzone {
+      border: 2px dashed rgba(56, 189, 248, 0.4); border-radius: 14px; padding: 28px 20px;
+      text-align: center; background: rgba(15, 23, 42, 0.55); transition: all .2s ease; cursor: pointer;
+    }
+    .dropzone.dragover { border-color: var(--cyan); background: rgba(56, 189, 248, 0.1); }
+    .dropzone input[type=file] { display: none; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 0.9rem;
+      border: 1px solid transparent; cursor: pointer; transition: all .18s ease;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.25);
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-ghost {
+      background: var(--card-2); color: var(--text); border-color: var(--border);
+    }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
+    .model-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 16px 0; }
+    .model-opt {
+      display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px;
+      background: var(--card-2); border: 1px solid var(--border); cursor: pointer; transition: border-color .15s;
+    }
+    .model-opt:has(input:checked) { border-color: var(--cyan); background: rgba(56, 189, 248, 0.08); }
+    .model-opt input { margin-top: 3px; accent-color: var(--cyan); }
+    .model-name { font-weight: 650; font-size: 0.9rem; }
+    .model-desc { font-size: 0.78rem; color: var(--muted); }
+    .samples-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .alert { padding: 12px 16px; border-radius: 12px; font-size: 0.88rem; margin-bottom: 14px; }
+    .alert-err { background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.45); color: #fecdd3; }
+    .alert-warn { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a; }
+    .hidden { display: none !important; }
+    .spinner {
+      width: 20px; height: 20px; border: 3px solid rgba(56, 189, 248, 0.25);
+      border-top-color: var(--cyan); border-radius: 50%; animation: spin 0.8s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .verdict-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+    .verdict-pill {
+      font-size: 1.45rem; font-weight: 800; padding: 8px 20px; border-radius: 12px; letter-spacing: 0.03em;
+    }
+    .verdict-FAKE { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.5); }
+    .verdict-GENUINE { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.5); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+    .kpi { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi-lbl { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .gauge-wrap { margin-top: 18px; }
+    .gauge-track {
+      position: relative; height: 14px; border-radius: 999px; overflow: visible;
+      background: linear-gradient(90deg, #10b981 0%, #f59e0b 50%, #f43f5e 100%);
+    }
+    .gauge-thresh {
+      position: absolute; top: -5px; bottom: -5px; width: 3px; background: #fff; border-radius: 2px;
+      box-shadow: 0 0 8px rgba(255,255,255,0.8);
+    }
+    .gauge-marker {
+      position: absolute; top: -7px; width: 16px; height: 28px; margin-left: -8px;
+      border-radius: 6px; background: #0f172a; border: 3px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+    }
+    .gauge-labels { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+    .crop-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+    .crop-card {
+      background: var(--card-2); border: 2px solid var(--border); border-radius: 12px;
+      padding: 8px; cursor: pointer; text-align: center; transition: all .15s;
+    }
+    .crop-card:hover { border-color: var(--indigo); }
+    .crop-card.active { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(56,189,248,0.22); }
+    .crop-card img { width: 100%; border-radius: 8px; display: block; }
+    .crop-prob { font-size: 0.82rem; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .top4-tag { font-size: 0.68rem; color: var(--cyan); font-weight: 600; }
+    .cam-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+    .cam-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
+    .cam-box img { width: 100%; border-radius: 8px; display: block; }
+    .cam-cap { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+    .disclaimer {
+      font-size: 0.82rem; color: #cbd5e1; background: rgba(99, 102, 241, 0.1);
+      border: 1px solid rgba(129, 140, 248, 0.3); border-radius: 12px; padding: 12px 16px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="topbar">
+      <div>
+        <h1 class="brand-title">Explainable Deepfake Detection — v2 Pipeline</h1>
+        <div class="brand-sub">Team Techtonic · Protatva-26 · FF++ c23 Deepfakes · Leakage-Free 3-Seed Ensembles</div>
+      </div>
+      <span class="badge">v2 Demo · RTX 4060 Local</span>
+    </header>
+
+    <section class="card">
+      <h2 class="section-title">1. Upload Video or Try a Sample</h2>
+      <div id="error-box" class="alert alert-err hidden"></div>
+
+      <form id="upload-form">
+        <label class="dropzone" id="dropzone" for="video-input">
+          <div style="font-weight:600; font-size:1rem;">Drop an .mp4 / .mov / .webm / .avi video here, or click to browse</div>
+          <div style="color:var(--muted); font-size:0.84rem; margin-top:6px;">
+            Max {{ max_mb }} MB · Extracts 8 square crops (1.3×) via RetinaFace · Builds (d, e=GFPGAN) via <code>src/pairs.py</code> at severity="none"
+          </div>
+          <input id="video-input" type="file" name="video" accept=".mp4,.mov,.webm,.avi,video/*">
+          <div id="file-label" style="margin-top:10px; color:var(--cyan); font-weight:600;"></div>
+        </label>
+
+        <div class="model-grid">
+          <label class="model-opt">
+            <input type="radio" name="model_choice" value="Model_C_resid" checked>
+            <div>
+              <div class="model-name">Model C-resid (Default)</div>
+              <div class="model-desc">Dual-stream (d, e) + residual encoder (e−d), 3 seeds · Test AUC 0.9848 · Dual Grad-CAM</div>
+            </div>
+          </label>
+          <label class="model-opt">
+            <input type="radio" name="model_choice" value="Model_A_b2">
+            <div>
+              <div class="model-name">Model A-b2 (Param-Matched)</div>
+              <div class="model-desc">Single-stream EfficientNet-B2 on d, 3 seeds · Test AUC 0.9938 (best AUC)</div>
+            </div>
+          </label>
+          <label class="model-opt">
+            <input type="radio" name="model_choice" value="Model_A">
+            <div>
+              <div class="model-name">Model A (Baseline B0)</div>
+              <div class="model-desc">Single-stream EfficientNet-B0 on d, 3 seeds · Test AUC 0.9827</div>
+            </div>
+          </label>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;">
+          <button id="analyze-btn" class="btn btn-primary" type="submit">Analyze Video</button>
+          <div id="loading-pill" class="hidden" style="display:inline-flex; align-items:center; gap:10px; color:var(--cyan); font-size:0.9rem;">
+            <span class="spinner"></span>
+            <span>Detecting faces, running GFPGAN E(d), scoring ensemble & Grad-CAM...</span>
+          </div>
+        </div>
+      </form>
+
+      {% if samples %}
+      <div class="samples-bar">
+        <span style="color:var(--muted); font-size:0.86rem;">Quick demo clips:</span>
+        {% for s in samples %}
+        <button type="button" class="btn btn-ghost sample-btn" data-sample="{{ s.filename }}">{{ s.label }} ({{ s.filename }})</button>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+
+    <div id="results-area" class="hidden">
+      <section class="card">
+        <div id="warnings-box"></div>
+        <div class="verdict-row">
+          <div>
+            <div style="color:var(--muted); font-size:0.82rem; text-transform:uppercase; letter-spacing:0.06em;">Video Verdict (<span id="res-model"></span>)</div>
+            <div style="display:flex; align-items:baseline; gap:14px; margin-top:4px;">
+              <span id="verdict-pill" class="verdict-pill"></span>
+              <span style="font-size:1.55rem; font-weight:800; font-variant-numeric:tabular-nums;">P(fake) = <span id="res-prob"></span></span>
+            </div>
+          </div>
+          <div style="text-align:right; color:var(--muted); font-size:0.84rem;">
+            <div>Threshold (val Youden): <strong id="res-thresh" style="color:var(--text);"></strong></div>
+            <div>Aggregation: <strong id="res-agg" style="color:var(--text);"></strong> · Time: <strong id="res-time" style="color:var(--text);"></strong>s</div>
+          </div>
+        </div>
+
+        <div class="gauge-wrap">
+          <div class="gauge-track">
+            <div id="gauge-thresh" class="gauge-thresh" title="Validation Youden Threshold"></div>
+            <div id="gauge-marker" class="gauge-marker"></div>
+          </div>
+          <div class="gauge-labels">
+            <span>0.00 Genuine</span>
+            <span>White line = fixed threshold</span>
+            <span>1.00 Manipulated</span>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-lbl">Crops Detected</div><div class="kpi-val" id="kpi-det"></div></div>
+          <div class="kpi"><div class="kpi-lbl">Crops Scored</div><div class="kpi-val" id="kpi-scored"></div></div>
+          <div class="kpi"><div class="kpi-lbl">Enhancer Failures</div><div class="kpi-val" id="kpi-fail"></div></div>
+          <div class="kpi"><div class="kpi-lbl">Ensemble Seeds</div><div class="kpi-val" id="kpi-seeds"></div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">2. Per-Crop Scores & Selection</h2>
+        <div id="crop-strip" class="crop-strip"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">3. Grad-CAM Explainability — <span id="cam-crop-title" style="color:var(--cyan);"></span></h2>
+        <div id="cam-grid" class="cam-grid"></div>
+        <div class="disclaimer" style="margin-top:16px;" id="res-disclaimer"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById("upload-form");
+    const fileInput = document.getElementById("video-input");
+    const fileLabel = document.getElementById("file-label");
+    const dropzone = document.getElementById("dropzone");
+    const analyzeBtn = document.getElementById("analyze-btn");
+    const loadingPill = document.getElementById("loading-pill");
+    const errorBox = document.getElementById("error-box");
+    const resultsArea = document.getElementById("results-area");
+
+    function selectedModel() {
+      return document.querySelector('input[name="model_choice"]:checked').value;
+    }
+
+    function setLoading(on) {
+      analyzeBtn.disabled = on;
+      document.querySelectorAll(".sample-btn").forEach(b => b.disabled = on);
+      loadingPill.classList.toggle("hidden", !on);
+      if (on) errorBox.classList.add("hidden");
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.remove("hidden");
+    }
+
+    fileInput.addEventListener("change", () => {
+      fileLabel.textContent = fileInput.files[0] ? `Selected: ${fileInput.files[0].name}` : "";
+    });
+
+    dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) {
+        fileInput.files = e.dataTransfer.files;
+        fileLabel.textContent = `Selected: ${e.dataTransfer.files[0].name}`;
+      }
+    });
+
+    function selectCrop(crop, idx, allCards) {
+      allCards.forEach((el, i) => el.classList.toggle("active", i === idx));
+      document.getElementById("cam-crop-title").textContent =
+        `Crop #${crop.crop_idx} (frame ${crop.frame_idx}) · P(fake)=${crop.p_fake.toFixed(4)} · PSNR=${crop.psnr_d_e?.toFixed(2)} dB · SSIM=${crop.ssim_d_e?.toFixed(3)}`;
+
+      const panels = [
+        { src: crop.d_b64, cap: "Input d (cropped face)" },
+        { src: crop.e_b64, cap: "Enhanced e = E(d)" },
+        { src: crop.cam_d_b64, cap: "Grad-CAM on stream d" },
+      ];
+      if (crop.cam_e_b64) panels.push({ src: crop.cam_e_b64, cap: "Grad-CAM on stream e" });
+      if (crop.cam_fused_b64) panels.push({ src: crop.cam_fused_b64, cap: "Fused Grad-CAM (d + e)" });
+
+      const grid = document.getElementById("cam-grid");
+      grid.innerHTML = panels.map(p => `
+        <div class="cam-box">
+          <img src="data:image/png;base64,${p.src}" alt="${p.cap}">
+          <div class="cam-cap">${p.cap}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderResult(data) {
+      resultsArea.classList.remove("hidden");
+      const warnBox = document.getElementById("warnings-box");
+      warnBox.innerHTML = (data.warnings || []).map(w => `<div class="alert alert-warn">${w}</div>`).join("");
+
+      document.getElementById("res-model").textContent = data.model_choice;
+      const vp = document.getElementById("verdict-pill");
+      vp.textContent = data.verdict;
+      vp.className = `verdict-pill verdict-${data.verdict}`;
+      document.getElementById("res-prob").textContent = data.p_fake.toFixed(4);
+      document.getElementById("res-thresh").textContent = data.threshold.toFixed(4);
+      document.getElementById("res-agg").textContent = data.aggregation;
+      document.getElementById("res-time").textContent = data.elapsed_sec;
+
+      document.getElementById("gauge-thresh").style.left = `${(data.threshold * 100).toFixed(2)}%`;
+      document.getElementById("gauge-marker").style.left = `${(data.p_fake * 100).toFixed(2)}%`;
+
+      document.getElementById("kpi-det").textContent = `${data.num_crops_detected} / ${data.num_crops_sampled}`;
+      document.getElementById("kpi-scored").textContent = data.num_crops_scored;
+      document.getElementById("kpi-fail").textContent = `${data.enh_failure_count} (${(data.enh_failure_rate * 100).toFixed(0)}%)`;
+      document.getElementById("kpi-seeds").textContent = data.n_seeds;
+      document.getElementById("res-disclaimer").textContent =
+        `${data.disclaimer} Grad-CAM heatmaps show where the model attended, not proof of manipulation.`;
+
+      const strip = document.getElementById("crop-strip");
+      strip.innerHTML = "";
+      const cards = [];
+      let bestIdx = 0;
+      data.per_crop.forEach((c, idx) => {
+        if (c.p_fake > data.per_crop[bestIdx].p_fake) bestIdx = idx;
+        const div = document.createElement("div");
+        div.className = "crop-card";
+        const col = c.p_fake >= data.threshold ? "#fda4af" : "#6ee7b7";
+        div.innerHTML = `
+          <img src="data:image/png;base64,${c.d_b64}" alt="Crop ${c.crop_idx}">
+          <div class="crop-prob" style="color:${col};">${c.p_fake.toFixed(3)}</div>
+          <div style="font-size:0.72rem; color:var(--muted);">c${c.crop_idx} (f${c.frame_idx})</div>
+          ${c.in_top4 ? '<div class="top4-tag">TOP-4</div>' : ''}
+        `;
+        div.addEventListener("click", () => selectCrop(c, idx, cards));
+        strip.appendChild(div);
+        cards.push(div);
+      });
+      if (data.per_crop.length) selectCrop(data.per_crop[bestIdx], bestIdx, cards);
+    }
+
+    async function handleResponse(resp) {
+      const data = await resp.json();
+      if (!resp.ok) {
+        showError(data.error_message || "Analysis failed.");
+        return;
+      }
+      renderResult(data);
+    }
+
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!fileInput.files[0]) {
+        showError("Please choose a video file first.");
+        return;
+      }
+      setLoading(true);
+      try {
+        const fd = new FormData();
+        fd.append("video", fileInput.files[0]);
+        fd.append("model_choice", selectedModel());
+        const resp = await fetch("/analyze", { method: "POST", body: fd });
+        await handleResponse(resp);
+      } catch (err) {
+        showError(`Request failed: ${err}`);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    document.querySelectorAll(".sample-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        setLoading(true);
+        try {
+          const resp = await fetch("/analyze-sample", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sample: btn.dataset.sample, model_choice: selectedModel() }),
+          });
+          await handleResponse(resp);
+        } catch (err) {
+          showError(`Sample request failed: ${err}`);
+        } finally {
+          setLoading(false);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
