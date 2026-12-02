@@ -11,7 +11,7 @@ build/
 venv
 
 # Data (too large for git)
-data
+/data/
 data/raw/*
 data/processed/*
 data/enhanced/*
@@ -51,5 +51,5 @@ htmlcov/
 
 gfpgan/
 weights/
-data/
+/data/
 *.pth
