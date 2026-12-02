@@ -1,0 +1,99 @@
+{
+  "table": [
+    {
+      "split": "train",
+      "label": "REAL",
+      "videos": 420,
+      "expected_crops": 2520,
+      "detected_crops": 2520,
+      "detection_misses": 0,
+      "detection_miss_rate": 0.0,
+      "attempted_pairs": 2520,
+      "valid_pairs": 2520,
+      "enh_failures": 0,
+      "enh_failure_rate": 0.0
+    },
+    {
+      "split": "train",
+      "label": "FAKE",
+      "videos": 420,
+      "expected_crops": 2520,
+      "detected_crops": 2516,
+      "detection_misses": 4,
+      "detection_miss_rate": 0.001587,
+      "attempted_pairs": 2516,
+      "valid_pairs": 2516,
+      "enh_failures": 0,
+      "enh_failure_rate": 0.0
+    },
+    {
+      "split": "val",
+      "label": "REAL",
+      "videos": 90,
+      "expected_crops": 540,
+      "detected_crops": 540,
+      "detection_misses": 0,
+      "detection_miss_rate": 0.0,
+      "attempted_pairs": 1080,
+      "valid_pairs": 1080,
+      "enh_failures": 0,
+      "enh_failure_rate": 0.0
+    },
+    {
+      "split": "val",
+      "label": "FAKE",
+      "videos": 90,
+      "expected_crops": 540,
+      "detected_crops": 540,
+      "detection_misses": 0,
+      "detection_miss_rate": 0.0,
+      "attempted_pairs": 1080,
+      "valid_pairs": 1080,
+      "enh_failures": 0,
+      "enh_failure_rate": 0.0
+    },
+    {
+      "split": "test",
+      "label": "REAL",
+      "videos": 90,
+      "expected_crops": 540,
+      "detected_crops": 540,
+      "detection_misses": 0,
+      "detection_miss_rate": 0.0,
+      "attempted_pairs": 1080,
+      "valid_pairs": 1080,
+      "enh_failures": 0,
+      "enh_failure_rate": 0.0
+    },
+    {
+      "split": "test",
+      "label": "FAKE",
+      "videos": 90,
+      "expected_crops": 540,
+      "detected_crops": 540,
+      "detection_misses": 0,
+      "detection_miss_rate": 0.0,
+      "attempted_pairs": 1080,
+      "valid_pairs": 1080,
+      "enh_failures": 0,
+      "enh_failure_rate": 0.0
+    }
+  ],
+  "detection_misses_detail": [
+    {
+      "video_id": "Deepfakes_569_921",
+      "pair_id": "569-921",
+      "split": "train",
+      "label": "FAKE",
+      "detected_crops": 2,
+      "missing_crop_indices": [
+        0,
+        1,
+        4,
+        5
+      ]
+    }
+  ],
+  "enhancement_failures_total": 0,
+  "max_real_fake_enh_fail_diff_pp": 0.0
+}
