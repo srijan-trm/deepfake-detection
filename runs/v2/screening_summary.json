@@ -1,0 +1,24 @@
+{
+  "chosen_fusion": "resid",
+  "chosen_run": "Model_C_resid_seed0",
+  "candidates": [
+    {
+      "run_name": "Model_C_late_seed0",
+      "fusion": "late",
+      "val_video_auc": 0.989753,
+      "val_enh_gap_05": 0.0111,
+      "val_fpr_real_u0_05": 0.0222,
+      "val_fpr_real_u1_05": 0.0333,
+      "val_video_cls3_acc": 0.925
+    },
+    {
+      "run_name": "Model_C_resid_seed0",
+      "fusion": "resid",
+      "val_video_auc": 0.99142,
+      "val_enh_gap_05": 0.0222,
+      "val_fpr_real_u0_05": 0.0222,
+      "val_fpr_real_u1_05": 0.0444,
+      "val_video_cls3_acc": 0.9278
+    }
+  ]
+}

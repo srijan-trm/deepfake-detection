@@ -283,7 +283,17 @@ class GroupBalancedSampler(Sampler[int]):
 
 def default_num_workers() -> int:
     cpu = os.cpu_count() or 4
-    return max(2, min(12, cpu // 2 if cpu > 8 else cpu))
+    try:
+        with open("/proc/meminfo", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("MemTotal:"):
+                    mem_gb = int(line.split()[1]) / (1024.0 * 1024.0)
+                    if mem_gb <= 10.0:
+                        return min(4, cpu)
+                    break
+    except OSError:
+        pass
+    return max(2, min(8, cpu // 2 if cpu > 8 else cpu))
 
 
 def build_v2_dataloaders(
@@ -321,7 +331,7 @@ def build_v2_dataloaders(
             shuffle=False,
             num_workers=num_workers,
             pin_memory=True,
-            persistent_workers=(num_workers > 0),
+            persistent_workers=(is_tr and num_workers > 0),
         )
 
     return loaders, split_dfs
