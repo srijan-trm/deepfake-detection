@@ -1,0 +1,35 @@
+{
+  "cache_manifest": "data/v2/cache/cache_manifest.csv",
+  "chosen_agg": "top4_mean",
+  "chosen_thresh_rule": "youden",
+  "thresholds": {
+    "Model_A": 0.44125,
+    "Model_A_b2": 0.260029,
+    "Model_B": 0.554193,
+    "Model_C_resid": 0.558237
+  },
+  "families": {
+    "Model_A": [
+      "runs/v2/checkpoints/Model_A_seed0/best.pt",
+      "runs/v2/checkpoints/Model_A_seed1/best.pt",
+      "runs/v2/checkpoints/Model_A_seed2/best.pt"
+    ],
+    "Model_A_b2": [
+      "runs/v2/checkpoints/Model_A_b2_seed0/best.pt",
+      "runs/v2/checkpoints/Model_A_b2_seed1/best.pt",
+      "runs/v2/checkpoints/Model_A_b2_seed2/best.pt"
+    ],
+    "Model_B": [
+      "runs/v2/checkpoints/Model_B_seed0/best.pt",
+      "runs/v2/checkpoints/Model_B_seed1/best.pt",
+      "runs/v2/checkpoints/Model_B_seed2/best.pt"
+    ],
+    "Model_C_resid": [
+      "runs/v2/checkpoints/Model_C_resid_seed0/best.pt",
+      "runs/v2/checkpoints/Model_C_resid_seed1/best.pt",
+      "runs/v2/checkpoints/Model_C_resid_seed2/best.pt"
+    ]
+  },
+  "n_boot": 2000,
+  "config_hash": "a8bb4e6f11a6106e10392210d8d6e78e5d4612cc2b524faed315b95dfd218e09"
+}

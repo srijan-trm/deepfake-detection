@@ -1,0 +1,23 @@
+{
+  "cache_manifest": "data/v2/smoke/cache/cache_manifest.csv",
+  "chosen_agg": "mean",
+  "chosen_thresh_rule": "youden",
+  "thresholds": {
+    "Model_A": 0.614828,
+    "Model_B": 0.605624,
+    "Model_C_resid": 0.732161
+  },
+  "families": {
+    "Model_A": [
+      "runs/v2/smoke/checkpoints/smoke_A_seed0/best.pt"
+    ],
+    "Model_B": [
+      "runs/v2/smoke/checkpoints/smoke_B_seed0/best.pt"
+    ],
+    "Model_C_resid": [
+      "runs/v2/smoke/checkpoints/smoke_C_resid_seed0/best.pt"
+    ]
+  },
+  "n_boot": 200,
+  "config_hash": "a53843667a8d7ec8e828baa496b9cfc01c9152bd364734392664b27cfd6bd1cc"
+}
