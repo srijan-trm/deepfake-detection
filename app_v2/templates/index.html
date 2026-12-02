@@ -3,24 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Explainable Deepfake Detection (v2) — Protatva-26</title>
+  <title>Explainable Deepfake Detection — Forensic Screening Console</title>
   <style>
     :root {
-      --canvas: #F5F5F7;
+      --canvas: #F3F5F8;
       --surface: #FFFFFF;
-      --surface-subtle: #F9FAFB;
-      --ink: #1D1D1F;
-      --muted: #6E6E73;
+      --surface-subtle: #F8FAFC;
+      --ink: #0F172A;
+      --ink-soft: #334155;
+      --muted: #64748B;
       --rule: rgba(15, 23, 42, 0.09);
-      --accent: #0071E3;
-      --accent-hover: #0077ED;
-      --accent-soft: #EEF6FF;
+      --accent: #0A66C2;
+      --accent-hover: #0854A1;
+      --accent-soft: #EFF6FF;
+      --accent-border: rgba(10, 102, 194, 0.25);
       --flagged: #B42318;
       --flagged-bg: #FEF2F2;
       --flagged-border: #FECACA;
-      --clear: #17766B;
-      --clear-bg: #ECFDF5;
-      --clear-border: #A7F3D0;
+      --clear: #0F766E;
+      --clear-bg: #F0FDFA;
+      --clear-border: #99F6E4;
       --warn-bg: #FFFBEB;
       --warn-border: #FDE68A;
       --warn-ink: #92400E;
@@ -36,81 +38,118 @@
     html, body {
       margin: 0;
       padding: 0;
-      background: var(--canvas);
+      background: radial-gradient(circle at top center, #FAFBFD 0%, var(--canvas) 62%);
       color: var(--ink);
       font-family: var(--font-sans);
-      font-size: 16px;
-      line-height: 1.5;
+      font-size: 15.5px;
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
 
     .page {
-      max-width: 960px;
-      margin: 28px auto 56px;
-      padding: 0 18px;
+      max-width: 980px;
+      margin: 28px auto 64px;
+      padding: 0 20px;
     }
 
     .sheet {
       background: var(--surface);
       border: 1px solid var(--rule);
       border-radius: var(--radius-lg);
-      box-shadow: 0 10px 34px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 14px 40px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
       overflow: hidden;
     }
 
+    /* Header */
     .header-bar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px 20px;
-      padding: 20px 28px;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(12px);
+      gap: 14px 20px;
+      padding: 20px 30px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 100%);
       border-bottom: 1px solid var(--rule);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0A66C2 0%, #1D4ED8 100%);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(10, 102, 194, 0.24);
     }
 
     .header-title {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: 1.18rem;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--ink);
     }
 
     .header-meta {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
+      margin-top: 2px;
       font-size: 0.84rem;
       color: var(--muted);
     }
 
-    .v2-pill {
-      padding: 3px 10px;
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
       border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
+      background: var(--surface-subtle);
+      border: 1px solid var(--rule);
+      color: var(--ink-soft);
       font-weight: 600;
-      font-size: 0.76rem;
+      font-size: 0.78rem;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10B981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
     }
 
     .section {
-      padding: 24px 28px;
+      padding: 24px 30px;
       border-bottom: 1px solid var(--rule);
     }
-
     .section:last-child { border-bottom: none; }
 
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px 16px;
+      margin-bottom: 14px;
+    }
+
     .section-title {
-      margin: 0 0 14px;
+      margin: 0;
       font-size: 1rem;
-      font-weight: 650;
+      font-weight: 680;
       letter-spacing: -0.01em;
       color: var(--ink);
     }
 
-    .muted { color: var(--muted); font-size: 0.9rem; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
     .num { font-variant-numeric: tabular-nums; }
     .hidden { display: none !important; }
 
@@ -123,52 +162,56 @@
       min-height: 42px;
       padding: 9px 18px;
       font-family: var(--font-sans);
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       font-weight: 600;
       border-radius: 10px;
       border: 1px solid transparent;
       cursor: pointer;
       transition: all 0.16s ease;
     }
-
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-primary {
       background: var(--accent);
       color: #FFFFFF;
-      box-shadow: 0 2px 8px rgba(0, 113, 227, 0.22);
+      box-shadow: 0 2px 10px rgba(10, 102, 194, 0.24);
     }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-0.5px); }
-
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-0.5px);
+    }
     .btn-secondary {
       background: var(--surface);
       color: var(--ink);
-      border-color: rgba(15, 23, 42, 0.14);
+      border-color: rgba(15, 23, 42, 0.15);
     }
     .btn-secondary:hover:not(:disabled) { background: var(--surface-subtle); }
 
-    .btn-sample {
-      min-height: 38px;
-      padding: 7px 14px;
-      font-size: 0.88rem;
-      border-radius: 999px;
-    }
-    .btn-sample.genuine { background: var(--clear-bg); color: var(--clear); border-color: var(--clear-border); }
-    .btn-sample.fake { background: var(--flagged-bg); color: var(--flagged); border-color: var(--flagged-border); }
-    .btn-sample:hover:not(:disabled) { filter: brightness(0.97); }
-
     /* Upload Dropzone */
     .dropzone {
-      border: 1.5px dashed rgba(0, 113, 227, 0.38);
-      background: #F8FBFF;
+      border: 1.5px dashed rgba(10, 102, 194, 0.34);
+      background: linear-gradient(180deg, #F8FAFF 0%, #F4F7FC 100%);
       border-radius: var(--radius-md);
-      padding: 30px 20px;
+      padding: 28px 20px;
       text-align: center;
       transition: all 0.18s ease;
       cursor: pointer;
     }
-    .dropzone.drag-over {
+    .dropzone:hover, .dropzone.drag-over {
       border-color: var(--accent);
       background: var(--accent-soft);
+    }
+    .upload-glyph {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
     }
     .file-input-hidden {
       position: absolute;
@@ -178,55 +221,116 @@
       clip: rect(0 0 0 0);
     }
     .selected-file {
-      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1px solid var(--accent-border);
       font-weight: 600;
-      font-size: 0.92rem;
+      font-size: 0.86rem;
       color: var(--accent);
     }
 
     /* Model Selector */
-    .options-block { margin-top: 20px; }
-    .options-label { font-weight: 600; font-size: 0.92rem; margin-bottom: 10px; display: block; }
+    .options-block { margin-top: 22px; }
+    .options-label {
+      font-weight: 650;
+      font-size: 0.9rem;
+      color: var(--ink);
+      margin-bottom: 10px;
+      display: block;
+    }
     .model-list {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
     }
     .model-card {
+      position: relative;
       display: flex;
       align-items: flex-start;
       gap: 10px;
-      padding: 12px 14px;
+      padding: 13px 14px;
       border-radius: var(--radius-md);
       border: 1px solid var(--rule);
       background: var(--surface-subtle);
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .model-card:hover { border-color: rgba(0, 113, 227, 0.35); }
+    .model-card:hover { border-color: var(--accent-border); background: #FFFFFF; }
     .model-card:has(input:checked) {
       background: var(--accent-soft);
       border-color: var(--accent);
       box-shadow: 0 0 0 1px var(--accent);
     }
-    .model-card input { margin-top: 3px; accent-color: var(--accent); }
-    .model-name { font-weight: 650; font-size: 0.9rem; }
-    .model-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .model-card input { margin-top: 3px; accent-color: var(--accent); flex-shrink: 0; }
+    .model-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .model-name { font-weight: 680; font-size: 0.88rem; color: var(--ink); }
+    .model-badge {
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: var(--accent);
+      color: #FFFFFF;
+      letter-spacing: 0.01em;
+    }
+    .model-sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; line-height: 1.4; }
 
     .submit-row {
-      margin-top: 18px;
+      margin-top: 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
     }
 
-    .samples-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
+    /* Quick Demo Clips */
+    .samples-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
     }
+    .sample-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--rule);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+    .sample-btn:hover:not(:disabled) {
+      background: #FFFFFF;
+      border-color: rgba(15, 23, 42, 0.22);
+      transform: translateY(-0.5px);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+    .sample-tag {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .sample-tag.real { background: var(--clear-bg); color: var(--clear); border: 1px solid var(--clear-border); }
+    .sample-tag.fake { background: var(--flagged-bg); color: var(--flagged); border: 1px solid var(--flagged-border); }
 
     /* Banners */
     .error-banner {
@@ -237,7 +341,7 @@
       margin-bottom: 16px;
       border-radius: var(--radius-sm);
       font-weight: 600;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
     .notice-banner {
       background: var(--warn-bg);
@@ -246,7 +350,10 @@
       padding: 10px 14px;
       margin-bottom: 14px;
       border-radius: var(--radius-sm);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     /* Analysing state */
@@ -256,29 +363,30 @@
       align-items: baseline;
       margin-bottom: 14px;
     }
-    .stage-list { list-style: none; margin: 0 0 18px; padding: 0; }
+    .stage-list { list-style: none; margin: 0; padding: 0; }
     .stage-item {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 10px 0;
+      padding: 11px 0;
       border-bottom: 1px solid var(--rule);
       color: var(--muted);
-      font-size: 0.95rem;
+      font-size: 0.94rem;
     }
     .stage-item:last-child { border-bottom: none; }
     .stage-item.active { color: var(--ink); font-weight: 600; }
     .stage-item.done { color: var(--clear); font-weight: 500; }
     .stage-dot {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-size: 0.78rem;
-      background: var(--canvas);
-      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: var(--surface-subtle);
+      border: 1.5px solid rgba(15, 23, 42, 0.14);
+      flex-shrink: 0;
     }
     .stage-item.active .stage-dot {
       border-color: var(--accent);
@@ -292,69 +400,91 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Verdict & Scale */
-    .verdict-line {
-      font-family: var(--font-serif);
-      font-size: 1.85rem;
-      line-height: 1.2;
-      margin: 0 0 18px;
-      padding: 14px 18px;
+    /* Executive Verdict Card */
+    .verdict-card {
+      padding: 18px 20px;
       border-radius: var(--radius-md);
+      margin-bottom: 20px;
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
-      gap: 10px 16px;
+      gap: 14px 20px;
     }
-    .verdict-FAKE {
-      color: var(--flagged);
+    .verdict-card.verdict-FAKE {
       background: var(--flagged-bg);
       border: 1px solid var(--flagged-border);
       border-left: 5px solid var(--flagged);
     }
-    .verdict-GENUINE {
-      color: var(--clear);
+    .verdict-card.verdict-GENUINE {
       background: var(--clear-bg);
       border: 1px solid var(--clear-border);
       border-left: 5px solid var(--clear);
     }
-    .verdict-sub {
-      font-family: var(--font-sans);
-      font-size: 0.92rem;
-      font-weight: 600;
+    .verdict-kicker {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+    .verdict-FAKE .verdict-kicker { color: var(--flagged); }
+    .verdict-GENUINE .verdict-kicker { color: var(--clear); }
+
+    .verdict-headline {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.72rem;
+      line-height: 1.2;
       color: var(--ink);
     }
+    .verdict-kpis {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .kpi-box {
+      padding: 8px 13px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--rule);
+      min-width: 108px;
+    }
+    .kpi-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-val { font-size: 1.04rem; font-weight: 700; color: var(--ink); margin-top: 1px; }
 
-    .scale-wrap { max-width: 660px; margin: 4px 0 6px; }
+    /* Score Gauge */
+    .scale-wrap { max-width: 700px; }
     .scale-track {
       position: relative;
       height: 12px;
-      background: linear-gradient(90deg, #DCFCE7 0%, #FEF9C3 50%, #FEE2E2 100%);
+      background: linear-gradient(90deg, #CCFBF1 0%, #FEF3C7 52%, #FEE2E2 100%);
       border: 1px solid rgba(15, 23, 42, 0.12);
       border-radius: 999px;
     }
     .scale-thresh {
       position: absolute;
-      top: -5px;
-      bottom: -5px;
+      top: -6px;
+      bottom: -6px;
       width: 2px;
       background: var(--ink);
     }
     .scale-marker {
       position: absolute;
       top: -5px;
-      width: 12px;
+      width: 13px;
       height: 22px;
       transform: translateX(-50%);
       border-radius: 4px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      border: 1.5px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
     }
     .scale-marker.FAKE { background: var(--flagged); }
     .scale-marker.GENUINE { background: var(--clear); }
     .scale-labels {
       display: flex;
       justify-content: space-between;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
       margin-top: 7px;
     }
@@ -362,8 +492,9 @@
       margin-top: 10px;
       display: flex;
       flex-wrap: wrap;
-      gap: 10px 20px;
-      font-size: 0.9rem;
+      gap: 8px 22px;
+      font-size: 0.86rem;
+      color: var(--ink-soft);
     }
 
     /* 8-frame strip */
@@ -382,9 +513,9 @@
       cursor: pointer;
       transition: all 0.14s ease;
     }
-    .frame-cell:hover { border-color: rgba(0, 113, 227, 0.45); }
-    .frame-cell.top4 { border: 1.5px solid rgba(0, 113, 227, 0.5); background: #FAFBFD; }
-    .frame-cell.flagged { border-color: rgba(180, 35, 24, 0.55); }
+    .frame-cell:hover { border-color: rgba(10, 102, 194, 0.45); transform: translateY(-1px); }
+    .frame-cell.top4 { border: 1.5px solid rgba(10, 102, 194, 0.48); background: #FAFBFD; }
+    .frame-cell.flagged { border-color: rgba(180, 35, 24, 0.52); }
     .frame-cell.selected {
       outline: 2.5px solid var(--accent);
       outline-offset: 1px;
@@ -399,16 +530,16 @@
     }
     .frame-bar-track {
       height: 6px;
-      background: #E5E7EB;
+      background: #E2E8F0;
       border-radius: 999px;
       overflow: hidden;
-      margin: 7px 0 4px;
+      margin: 7px 0 5px;
     }
     .frame-bar-fill {
       height: 100%;
       background: var(--clear);
       border-radius: 999px;
-      transition: width 0.4s ease-out;
+      transition: width 0.35s ease-out;
     }
     .frame-bar-fill.high { background: var(--flagged); }
     .frame-meta {
@@ -419,12 +550,15 @@
       align-items: center;
     }
     .top4-badge {
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       font-weight: 700;
       color: var(--accent);
+      background: var(--accent-soft);
+      padding: 1px 4px;
+      border-radius: 4px;
     }
 
-    /* Grad-CAM inspector (clean v1 style + tabs) */
+    /* Grad-CAM inspector */
     .tab-bar {
       display: inline-flex;
       flex-wrap: wrap;
@@ -442,7 +576,7 @@
       color: var(--muted);
       border-radius: 7px;
       font-family: var(--font-sans);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.14s ease;
@@ -455,59 +589,60 @@
 
     .cam-pair {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 250px));
+      grid-template-columns: repeat(2, minmax(0, 260px));
       gap: 20px;
       align-items: start;
     }
     .cam-figure { margin: 0; }
     .cam-figure img {
       width: 100%;
-      max-width: 250px;
+      max-width: 260px;
       aspect-ratio: 1 / 1;
       display: block;
       border: 1px solid var(--rule);
       border-radius: var(--radius-sm);
     }
     .cam-figure figcaption {
-      margin-top: 6px;
-      font-size: 0.84rem;
+      margin-top: 7px;
+      font-size: 0.83rem;
       color: var(--muted);
     }
 
     .cam-legend {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       margin-top: 14px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
     }
     .cam-legend-bar {
-      width: 140px;
+      width: 144px;
       height: 10px;
       border-radius: 999px;
       border: 1px solid var(--rule);
       background: linear-gradient(90deg, #00008B, #00FFFF, #FFFF00, #B42318);
     }
 
-    /* About collapsible */
+    /* Methodology & Scope */
     .about-details {
       background: var(--surface-subtle);
       border: 1px solid var(--rule);
       border-left: 4px solid var(--accent);
-      padding: 12px 16px;
+      padding: 13px 18px;
       border-radius: var(--radius-sm);
     }
     .about-details summary {
-      font-weight: 650;
+      font-weight: 680;
       cursor: pointer;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
+      color: var(--ink);
     }
     .about-details ul {
       margin: 10px 0 0;
       padding-left: 20px;
-      font-size: 0.9rem;
-      color: #374151;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
     }
     .about-details li { margin-bottom: 5px; }
 
@@ -518,15 +653,16 @@
       gap: 10px;
     }
 
-    @media (max-width: 780px) {
+    @media (max-width: 820px) {
       .section, .header-bar { padding: 18px 16px; }
       .model-list { grid-template-columns: 1fr; }
+      .samples-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .frame-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .cam-pair { grid-template-columns: 1fr; }
     }
 
     @media print {
-      body { background: #FFFFFF; font-size: 11.5pt; }
+      body { background: #FFFFFF; font-size: 11pt; }
       .page { margin: 0; padding: 0; max-width: 100%; }
       .sheet { border: none; box-shadow: none; }
       .no-print { display: none !important; }
@@ -537,11 +673,19 @@
   <main class="page">
     <div class="sheet">
       <header class="header-bar">
-        <div>
-          <h1 class="header-title">Explainable Deepfake Detection for Digital Forensics</h1>
-          <div class="header-meta">Protatva-26 · Team Techtonic · FF++ c23 Deepfakes</div>
+        <div class="brand-row">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <circle cx="12" cy="11" r="3"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="header-title">Explainable Deepfake Detection</h1>
+            <div class="header-meta">Protatva-26 · Team Techtonic · Dual-Stream Forensic Screening</div>
+          </div>
         </div>
-        <span class="v2-pill">v2 Pipeline · 3-Seed Ensembles</span>
+        <span class="status-pill"><span class="status-dot" aria-hidden="true"></span>3-Seed Ensemble · Ready</span>
       </header>
 
       <!-- State 1: Upload -->
@@ -550,58 +694,74 @@
 
         <form id="upload-form">
           <div id="dropzone" class="dropzone">
+            <div class="upload-glyph" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
             <div style="margin-bottom: 10px;">
-              <label for="video-input" class="btn btn-secondary">Choose video</label>
+              <label for="video-input" class="btn btn-secondary">Select video file</label>
               <input id="video-input" class="file-input-hidden" type="file" name="video" accept=".mp4,.mov,.webm,.avi,video/*">
             </div>
-            <p class="muted" style="margin: 0 auto;">Drop a video here, or choose a file. Accepted: mp4, mov, webm, avi. Max {{ max_mb }} MB.</p>
+            <p class="muted" style="margin: 0 auto;">Drag and drop footage here, or browse locally. Formats: MP4, MOV, WebM, AVI (max {{ max_mb }} MB).</p>
             <div id="selected-file" class="selected-file hidden"></div>
           </div>
 
           <div class="options-block">
-            <span class="options-label">Model Ensemble</span>
+            <span class="options-label">Forensic Model Ensemble</span>
             <div class="model-list">
               <label class="model-card">
                 <input type="radio" name="model_choice" value="Model_C_resid" checked>
                 <div>
-                  <div class="model-name">Model C-resid (Default)</div>
-                  <div class="model-sub">Dual-stream (d, e) + residual (e−d) · Test AUC 0.9848</div>
+                  <div class="model-title-row">
+                    <span class="model-name">Dual-Stream + Residual</span>
+                    <span class="model-badge">Recommended</span>
+                  </div>
+                  <div class="model-sub">Original + restoration residual · Test AUC 0.9848 · Dual Grad-CAM</div>
                 </div>
               </label>
               <label class="model-card">
                 <input type="radio" name="model_choice" value="Model_A_b2">
                 <div>
-                  <div class="model-name">Model A-b2 (Best AUC)</div>
-                  <div class="model-sub">EfficientNet-B2 on d (param-matched) · Test AUC 0.9938</div>
+                  <div class="model-title-row">
+                    <span class="model-name">EfficientNet-B2 Baseline</span>
+                  </div>
+                  <div class="model-sub">High-capacity single-stream · Test AUC 0.9938</div>
                 </div>
               </label>
               <label class="model-card">
                 <input type="radio" name="model_choice" value="Model_A">
                 <div>
-                  <div class="model-name">Model A (Baseline)</div>
-                  <div class="model-sub">EfficientNet-B0 on d · Test AUC 0.9827</div>
+                  <div class="model-title-row">
+                    <span class="model-name">EfficientNet-B0 Baseline</span>
+                  </div>
+                  <div class="model-sub">Lightweight single-stream · Test AUC 0.9827</div>
                 </div>
               </label>
             </div>
           </div>
 
           <div class="submit-row">
-            <button id="submit-btn" class="btn btn-primary" type="submit">Check video</button>
-            <span class="muted" style="font-size:0.84rem;">Uses <code>src/pairs.py</code> (8 square crops, severity="none", GFPGAN E(d))</span>
+            <button id="submit-btn" class="btn btn-primary" type="submit">Run Forensic Analysis</button>
+            <span class="muted">Samples 8 evenly spaced face frames and compares each frame against its GFPGAN restoration reference.</span>
           </div>
         </form>
       </section>
 
       {% if samples %}
       <section id="state-samples" class="section no-print">
-        <div class="samples-row">
-          <span class="muted">Try a sample:</span>
+        <div class="section-head">
+          <h2 class="section-title">Quick Demo Clips</h2>
+          <span class="muted">Held-out test set examples — click any clip to analyze</span>
+        </div>
+        <div class="samples-grid">
           {% for s in samples %}
-          <button
-            type="button"
-            class="btn btn-sample sample-btn {{ 'genuine' if 'Genuine' in s.label else 'fake' }}"
-            data-sample="{{ s.filename }}"
-          >{{ s.label }}</button>
+          <button type="button" class="sample-btn" data-sample="{{ s.filename }}">
+            <span>{{ s.label }}</span>
+            <span class="sample-tag {{ s.kind }}">{{ 'Real' if s.kind == 'real' else 'Fake' }}</span>
+          </button>
           {% endfor %}
         </div>
       </section>
@@ -610,13 +770,13 @@
       <!-- State 2: Analysing -->
       <section id="state-analysing" class="section hidden" aria-live="polite">
         <div class="analysing-head">
-          <h2 class="section-title" style="margin:0;">Screening video (v2 pipeline)</h2>
+          <h2 class="section-title" style="margin:0;">Analyzing video…</h2>
           <span id="elapsed-timer" class="muted num">Elapsed 00:00</span>
         </div>
         <ol class="stage-list" id="stage-list">
-          <li class="stage-item" data-stage="0"><span class="stage-dot"></span><span>Sampling 8 evenly spaced frames &amp; detecting largest face (1.3× square)</span></li>
-          <li class="stage-item" data-stage="1"><span class="stage-dot"></span><span>Enhancing crops with GFPGAN v1.4 (512-aligned geometry, E(d))</span></li>
-          <li class="stage-item" data-stage="2"><span class="stage-dot"></span><span>Scoring 3-seed ensemble &amp; computing Grad-CAM attention maps</span></li>
+          <li class="stage-item" data-stage="0"><span class="stage-dot"></span><span>Sampling 8 frames &amp; localizing primary face regions</span></li>
+          <li class="stage-item" data-stage="1"><span class="stage-dot"></span><span>Generating aligned facial restoration reference (GFPGAN)</span></li>
+          <li class="stage-item" data-stage="2"><span class="stage-dot"></span><span>Evaluating 3-seed ensemble &amp; computing Grad-CAM attribution</span></li>
         </ol>
       </section>
 
@@ -624,15 +784,35 @@
       <div id="state-result" class="hidden">
         <section class="section">
           <div id="result-notices"></div>
-          <div id="verdict-line" class="verdict-line"></div>
+          <div id="verdict-card" class="verdict-card">
+            <div>
+              <div id="verdict-kicker" class="verdict-kicker"></div>
+              <h2 id="verdict-headline" class="verdict-headline"></h2>
+            </div>
+            <div class="verdict-kpis num">
+              <div class="kpi-box">
+                <div class="kpi-label">Manipulation Score</div>
+                <div id="kpi-score" class="kpi-val"></div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Calibrated Threshold</div>
+                <div id="kpi-thresh" class="kpi-val"></div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Runtime</div>
+                <div id="kpi-time" class="kpi-val"></div>
+              </div>
+            </div>
+          </div>
+
           <div class="scale-wrap">
             <div class="scale-track" aria-hidden="true">
               <div id="main-thresh" class="scale-thresh"></div>
               <div id="main-marker" class="scale-marker"></div>
             </div>
             <div class="scale-labels num">
-              <span>0.00 (Genuine)</span>
-              <span>1.00 (Manipulated)</span>
+              <span>0.00 · Genuine</span>
+              <span>1.00 · Manipulated</span>
             </div>
             <div class="scale-legend num">
               <span id="main-score-label"></span>
@@ -643,27 +823,30 @@
         </section>
 
         <section class="section">
-          <h2 class="section-title">Frame by frame</h2>
+          <div class="section-head">
+            <h2 class="section-title">Frame-by-Frame Evidence</h2>
+            <span class="muted">Click any frame crop to inspect spatial attention maps</span>
+          </div>
           <div id="frame-strip" class="frame-strip"></div>
-          <p class="muted" style="margin: 10px 0 0; font-size: 0.85rem;">
-            Video verdict aggregates the top-4 highest-scoring crops (<code>top4_mean</code>). Click any crop to inspect its Grad-CAM heatmaps below.
+          <p class="muted" style="margin: 10px 0 0; font-size: 0.84rem;">
+            Video verdict aggregates the top-4 highest-scoring face crops (highlighted with TOP 4).
           </p>
         </section>
 
         <section class="section">
-          <h2 class="section-title" id="cam-heading">Where the model looked</h2>
+          <h2 class="section-title" id="cam-heading">Spatial Attribution (Grad-CAM)</h2>
           <div id="cam-tabs" class="tab-bar hidden" role="tablist">
-            <button type="button" class="tab-btn active" data-stream="d">Stream d (Input)</button>
-            <button type="button" class="tab-btn" data-stream="e">Stream e = E(d)</button>
-            <button type="button" class="tab-btn" data-stream="fused">Fused (d + e)</button>
+            <button type="button" class="tab-btn active" data-stream="d">Original Input</button>
+            <button type="button" class="tab-btn" data-stream="e">Restored Reference</button>
+            <button type="button" class="tab-btn" data-stream="fused">Fused Attribution</button>
           </div>
           <div class="cam-pair">
             <figure class="cam-figure">
-              <img id="cam-input-img" src="" alt="Face crop input">
+              <img id="cam-input-img" src="" alt="Analyzed face crop">
               <figcaption id="cam-input-cap"></figcaption>
             </figure>
             <figure class="cam-figure">
-              <img id="cam-overlay-img" src="" alt="Grad-CAM overlay">
+              <img id="cam-overlay-img" src="" alt="Grad-CAM attention overlay">
               <figcaption id="cam-overlay-cap"></figcaption>
             </figure>
           </div>
@@ -676,13 +859,13 @@
 
         <section class="section">
           <details class="about-details" open>
-            <summary>About these results</summary>
+            <summary>Methodology &amp; Forensic Scope</summary>
             <ul>
-              <li>Trained and evaluated on FaceForensics++ (c23, <strong>Deepfakes only</strong>) with fresh, leakage-free pair splits.</li>
-              <li>Thresholds are calibrated strictly on validation (Youden rule) and locked prior to test evaluation.</li>
-              <li>Upstream AI beautification (<code>u=1</code>) still causes slightly higher false-positive rates on genuine faces (`+0.0333` gap on test).</li>
-              <li id="about-disclaimer">This is a screening aid, not forensic proof of manipulation.</li>
-              <li>Grad-CAM heatmaps show where the model attended, not evidence of manipulation.</li>
+              <li>Evaluated on held-out FaceForensics++ (c23, <strong>Deepfakes</strong>) identity-disjoint video pairs.</li>
+              <li>Decision thresholds are calibrated on held-out validation data (Youden index) prior to test evaluation.</li>
+              <li>Upstream AI beautification or restoration filters on genuine footage can elevate manipulation probability slightly (+3.3 pp false-positive gap on test).</li>
+              <li id="about-disclaimer">This output is an automated screening aid, not conclusive forensic proof of manipulation.</li>
+              <li>Grad-CAM heatmaps visualize regions that influenced the ensemble score rather than pixel-level tampering masks.</li>
             </ul>
           </details>
         </section>
@@ -690,8 +873,8 @@
         <section class="section">
           <p id="run-smallprint" class="muted num" style="margin:0;"></p>
           <div class="footer-actions no-print">
-            <button id="reset-btn" type="button" class="btn btn-primary">Check another video</button>
-            <button id="pdf-btn" type="button" class="btn btn-secondary">Save as PDF</button>
+            <button id="reset-btn" type="button" class="btn btn-primary">Analyze Another Video</button>
+            <button id="pdf-btn" type="button" class="btn btn-secondary">Export PDF Report</button>
           </div>
         </section>
       </div>
@@ -699,6 +882,12 @@
   </main>
 
   <script>
+    const MODEL_LABELS = {
+      Model_C_resid: "Dual-Stream + Residual",
+      Model_A_b2: "EfficientNet-B2 Baseline",
+      Model_A: "EfficientNet-B0 Baseline",
+    };
+
     const uploadSec = document.getElementById("state-upload");
     const samplesSec = document.getElementById("state-samples");
     const analysingSec = document.getElementById("state-analysing");
@@ -718,6 +907,20 @@
 
     function selectedModel() {
       return document.querySelector('input[name="model_choice"]:checked').value;
+    }
+
+    function displayModelName(key) {
+      return MODEL_LABELS[key] || key;
+    }
+
+    function updateSelectedFileBadge(file) {
+      if (file) {
+        const mb = (file.size / (1024 * 1024)).toFixed(2);
+        selectedFileEl.textContent = `${file.name} (${mb} MB)`;
+        selectedFileEl.classList.remove("hidden");
+      } else {
+        selectedFileEl.classList.add("hidden");
+      }
     }
 
     function showError(msg) {
@@ -742,6 +945,7 @@
         const t0 = Date.now();
         clearInterval(timerHandle);
         clearInterval(stageHandle);
+        document.getElementById("elapsed-timer").textContent = "Elapsed 00:00";
         timerHandle = setInterval(() => {
           const s = Math.floor((Date.now() - t0) / 1000);
           const mm = String(Math.floor(s / 60)).padStart(2, "0");
@@ -756,21 +960,14 @@
             step += 1;
             items[step].classList.add("active");
           }
-        }, 1600);
+        }, 1400);
       } else {
         clearInterval(timerHandle);
         clearInterval(stageHandle);
       }
     }
 
-    fileInput.addEventListener("change", () => {
-      if (fileInput.files[0]) {
-        selectedFileEl.textContent = `Selected: ${fileInput.files[0].name}`;
-        selectedFileEl.classList.remove("hidden");
-      } else {
-        selectedFileEl.classList.add("hidden");
-      }
-    });
+    fileInput.addEventListener("change", () => updateSelectedFileBadge(fileInput.files[0]));
 
     dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("drag-over"); });
     dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag-over"));
@@ -779,8 +976,7 @@
       dropzone.classList.remove("drag-over");
       if (e.dataTransfer.files.length) {
         fileInput.files = e.dataTransfer.files;
-        selectedFileEl.textContent = `Selected: ${e.dataTransfer.files[0].name}`;
-        selectedFileEl.classList.remove("hidden");
+        updateSelectedFileBadge(e.dataTransfer.files[0]);
       }
     });
 
@@ -801,23 +997,23 @@
       const ovCap = document.getElementById("cam-overlay-cap");
 
       document.getElementById("cam-heading").textContent =
-        `Where the model looked — Crop #${crop.crop_idx} (frame ${crop.frame_idx}, P=${crop.p_fake.toFixed(3)})`;
+        `Spatial Attribution (Grad-CAM) — Crop #${crop.crop_idx + 1} · Frame ${crop.frame_idx} (P = ${crop.p_fake.toFixed(3)})`;
 
       if (currentStream === "e" && crop.cam_e_b64) {
-        inImg.src = `data:image/png;base64,${crop.e_b64}`;
+        inImg.src = `data:image/jpeg;base64,${crop.e_b64}`;
         ovImg.src = `data:image/png;base64,${crop.cam_e_b64}`;
-        inCap.textContent = `Enhanced e = E(d) (PSNR=${crop.psnr_d_e?.toFixed(1)} dB, SSIM=${crop.ssim_d_e?.toFixed(3)})`;
-        ovCap.textContent = "Model C stream e Grad-CAM";
+        inCap.textContent = `Restored face reference (PSNR ${crop.psnr_d_e?.toFixed(1)} dB · SSIM ${crop.ssim_d_e?.toFixed(3)})`;
+        ovCap.textContent = "Restoration-stream Grad-CAM";
       } else if (currentStream === "fused" && crop.cam_fused_b64) {
-        inImg.src = `data:image/png;base64,${crop.d_b64}`;
+        inImg.src = `data:image/jpeg;base64,${crop.d_b64}`;
         ovImg.src = `data:image/png;base64,${crop.cam_fused_b64}`;
-        inCap.textContent = "Input crop d";
-        ovCap.textContent = "Fused Grad-CAM (stream d + stream e)";
+        inCap.textContent = "Original face crop";
+        ovCap.textContent = "Fused dual-stream Grad-CAM";
       } else {
-        inImg.src = `data:image/png;base64,${crop.d_b64}`;
+        inImg.src = `data:image/jpeg;base64,${crop.d_b64}`;
         ovImg.src = `data:image/png;base64,${crop.cam_d_b64}`;
-        inCap.textContent = "Input crop d (severity=none)";
-        ovCap.textContent = hasDual ? "Model C stream d Grad-CAM" : `${currentData.model_choice} Grad-CAM`;
+        inCap.textContent = "Original face crop";
+        ovCap.textContent = hasDual ? "Input-stream Grad-CAM" : `${displayModelName(currentData.model_choice)} Grad-CAM`;
       }
     }
 
@@ -836,10 +1032,19 @@
       const noticesEl = document.getElementById("result-notices");
       noticesEl.innerHTML = (data.warnings || []).map(w => `<div class="notice-banner">${w}</div>`).join("");
 
-      const vl = document.getElementById("verdict-line");
-      const label = data.verdict === "FAKE" ? "Likely Manipulated (FAKE)" : "Likely Genuine (REAL)";
-      vl.className = `verdict-line verdict-${data.verdict}`;
-      vl.innerHTML = `<span>${label}</span><span class="verdict-sub num">${data.model_choice} · P(fake) = ${data.p_fake.toFixed(4)}</span>`;
+      const card = document.getElementById("verdict-card");
+      card.className = `verdict-card verdict-${data.verdict}`;
+      const isFake = data.verdict === "FAKE";
+      document.getElementById("verdict-kicker").textContent = isFake
+        ? `Forensic Verdict · ${displayModelName(data.model_choice)}`
+        : `Forensic Verdict · ${displayModelName(data.model_choice)}`;
+      document.getElementById("verdict-headline").textContent = isFake
+        ? "Manipulated Footage Detected (FAKE)"
+        : "No Manipulation Detected (GENUINE)";
+
+      document.getElementById("kpi-score").textContent = data.p_fake.toFixed(4);
+      document.getElementById("kpi-thresh").textContent = data.threshold.toFixed(4);
+      document.getElementById("kpi-time").textContent = `${data.elapsed_sec}s`;
 
       document.getElementById("main-thresh").style.left = `${(data.threshold * 100).toFixed(2)}%`;
       const marker = document.getElementById("main-marker");
@@ -848,7 +1053,7 @@
 
       document.getElementById("main-score-label").innerHTML = `Score: <strong>${data.p_fake.toFixed(4)}</strong>`;
       document.getElementById("main-thresh-label").innerHTML = `Threshold: <strong>${data.threshold.toFixed(4)}</strong>`;
-      document.getElementById("main-agg-label").textContent = `Aggregation: ${data.aggregation}`;
+      document.getElementById("main-agg-label").textContent = "Aggregation: Top-4 mean crop score";
 
       const strip = document.getElementById("frame-strip");
       strip.innerHTML = "";
@@ -862,9 +1067,9 @@
         const isHigh = c.p_fake >= data.threshold;
         btn.className = `frame-cell ${c.in_top4 ? "top4" : ""} ${isHigh ? "flagged" : ""}`;
         btn.innerHTML = `
-          <img class="frame-thumb" src="data:image/png;base64,${c.d_b64}" alt="Crop ${c.crop_idx}">
+          <img class="frame-thumb" src="data:image/jpeg;base64,${c.d_b64}" alt="Crop ${c.crop_idx + 1}">
           <div class="frame-bar-track"><div class="frame-bar-fill ${isHigh ? "high" : ""}" style="width:${(c.p_fake * 100).toFixed(1)}%"></div></div>
-          <div class="frame-meta num"><span>${c.p_fake.toFixed(2)}</span><span class="top4-badge">${c.in_top4 ? "TOP4" : `f${c.frame_idx}`}</span></div>
+          <div class="frame-meta num"><span>${c.p_fake.toFixed(2)}</span><span class="${c.in_top4 ? "top4-badge" : ""}">${c.in_top4 ? "TOP 4" : `f${c.frame_idx}`}</span></div>
         `;
         btn.addEventListener("click", () => {
           currentCropIdx = idx;
@@ -882,8 +1087,9 @@
 
       document.getElementById("about-disclaimer").textContent = data.disclaimer;
       document.getElementById("run-smallprint").textContent =
-        `Model: ${data.model_choice} (${data.n_seeds} seeds) · Detected: ${data.num_crops_detected}/${data.num_crops_sampled} crops · ` +
-        `Scored: ${data.num_crops_scored} · Enhancer failures: ${data.enh_failure_count} · Runtime: ${data.elapsed_sec}s`;
+        `Model: ${displayModelName(data.model_choice)} (${data.n_seeds}-seed ensemble) · ` +
+        `Faces detected: ${data.num_crops_detected}/${data.num_crops_sampled} frames · ` +
+        `Crops scored: ${data.num_crops_scored} · Inference time: ${data.elapsed_sec}s`;
     }
 
     async function submitRequest(url, options) {
@@ -906,7 +1112,7 @@
     form.addEventListener("submit", e => {
       e.preventDefault();
       if (!fileInput.files[0]) {
-        showError("Please choose a video file first.");
+        showError("Please select a video file first.");
         return;
       }
       const fd = new FormData();

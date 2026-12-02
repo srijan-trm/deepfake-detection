@@ -36,16 +36,40 @@ def _is_valid_video_file(path: Path) -> bool:
     return bool(ok and frame is not None)
 
 
+def _format_sample_meta(path: Path) -> dict[str, str]:
+    stem = path.stem
+    nl = stem.lower()
+    if stem.startswith("original_"):
+        tag = stem.replace("original_", "Clip ")
+        return {"filename": path.name, "label": tag, "kind": "real"}
+    if stem.startswith("Deepfakes_"):
+        pair = stem.replace("Deepfakes_", "").replace("_", "→")
+        return {"filename": path.name, "label": f"Clip {pair}", "kind": "fake"}
+    kind = "real" if ("genuine" in nl or "real" in nl) else "fake"
+    label = "Genuine Sample" if kind == "real" else ("Deepfake Sample" if "fake" in nl else stem)
+    return {"filename": path.name, "label": label, "kind": kind}
+
+
+def _sample_dirs() -> list[Path]:
+    demo_dir = PROJECT_ROOT / "demo" / "clips"
+    fallback_dir = PROJECT_ROOT / "src" / "app" / "static" / "samples"
+    dirs = []
+    if demo_dir.is_dir() and any(p.is_file() and p.suffix.lower() in ALLOWED_EXTS for p in demo_dir.iterdir()):
+        dirs.append(demo_dir)
+    if fallback_dir.is_dir():
+        dirs.append(fallback_dir)
+    return dirs
+
+
 def _list_samples() -> list[dict[str, str]]:
-    samples_dir = PROJECT_ROOT / "src" / "app" / "static" / "samples"
-    if not samples_dir.is_dir():
+    dirs = _sample_dirs()
+    if not dirs:
         return []
+    primary = dirs[0]
     out = []
-    for p in sorted(samples_dir.iterdir()):
+    for p in sorted(primary.iterdir()):
         if p.is_file() and p.suffix.lower() in ALLOWED_EXTS:
-            nl = p.name.lower()
-            label = "Genuine Sample" if ("genuine" in nl or "real" in nl) else ("Deepfake Sample" if "fake" in nl else p.stem)
-            out.append({"filename": p.name, "label": label})
+            out.append(_format_sample_meta(p))
     return out
 
 
@@ -62,8 +86,6 @@ def create_v2_app(ctx: V2AppContext | None = None) -> Flask:
 
     if ctx is None:
         ctx = V2AppContext.create()
-
-    samples_dir = PROJECT_ROOT / "src" / "app" / "static" / "samples"
 
     @app.errorhandler(413)
     def too_large(_err):
@@ -121,8 +143,14 @@ def create_v2_app(ctx: V2AppContext | None = None) -> Flask:
     def analyze_sample():
         payload = request.get_json(silent=True) or {}
         sample_name = Path(str(payload.get("sample", ""))).name
-        sample_path = samples_dir / sample_name
-        if not sample_name or not sample_path.is_file():
+        sample_path = None
+        if sample_name:
+            for d in _sample_dirs():
+                candidate = d / sample_name
+                if candidate.is_file():
+                    sample_path = candidate
+                    break
+        if sample_path is None:
             return jsonify({"error_code": "missing_sample", "error_message": "Sample clip not found."}), 404
 
         model_choice = str(payload.get("model_choice", "Model_C_resid"))
