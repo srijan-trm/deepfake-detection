@@ -1,0 +1,101 @@
+{
+  "total_attempts": 9356,
+  "total_valid": 9356,
+  "total_dropped": 0,
+  "max_real_fake_diff_pp": 0.0,
+  "stop_triggered": false,
+  "stop_reasons": [],
+  "breakdown": [
+    {
+      "split": "test",
+      "severity": "mild",
+      "REAL": {
+        "attempts": 1080,
+        "failures": 0,
+        "fail_rate": 0.0
+      },
+      "FAKE": {
+        "attempts": 1080,
+        "failures": 0,
+        "fail_rate": 0.0
+      },
+      "diff_pp": 0.0
+    },
+    {
+      "split": "train",
+      "severity": "medium",
+      "REAL": {
+        "attempts": 775,
+        "failures": 0,
+        "fail_rate": 0.0
+      },
+      "FAKE": {
+        "attempts": 771,
+        "failures": 0,
+        "fail_rate": 0.0
+      },
+      "diff_pp": 0.0
+    },
+    {
+      "split": "train",
+      "severity": "mild",
+      "REAL": {
+        "attempts": 991,
+        "failures": 0,
+        "fail_rate": 0.0
+      },
+      "FAKE": {
+        "attempts": 998,
+        "failures": 0,
+        "fail_rate": 0.0
+      },
+      "diff_pp": 0.0
+    },
+    {
+      "split": "train",
+      "severity": "none",
+      "REAL": {
+        "attempts": 481,
+        "failures": 0,
+        "fail_rate": 0.0
+      },
+      "FAKE": {
+        "attempts": 516,
+        "failures": 0,
+        "fail_rate": 0.0
+      },
+      "diff_pp": 0.0
+    },
+    {
+      "split": "train",
+      "severity": "strong",
+      "REAL": {
+        "attempts": 273,
+        "failures": 0,
+        "fail_rate": 0.0
+      },
+      "FAKE": {
+        "attempts": 231,
+        "failures": 0,
+        "fail_rate": 0.0
+      },
+      "diff_pp": 0.0
+    },
+    {
+      "split": "val",
+      "severity": "mild",
+      "REAL": {
+        "attempts": 1080,
+        "failures": 0,
+        "fail_rate": 0.0
+      },
+      "FAKE": {
+        "attempts": 1080,
+        "failures": 0,
+        "fail_rate": 0.0
+      },
+      "diff_pp": 0.0
+    }
+  ],
+  "dropped_samples": []
+}

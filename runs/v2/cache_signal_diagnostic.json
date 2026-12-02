@@ -1,0 +1,45 @@
+{
+  "note": "Exploratory train-split signal diagnostic only; not a deepfake detection evaluation metric.",
+  "train_mild_real_vs_fake": {
+    "comparison": "train_mild_FAKE_vs_REAL",
+    "n_total": 1989,
+    "n_pos": 998,
+    "n_neg": 991,
+    "psnr_pos_mean": 34.9154,
+    "psnr_neg_mean": 35.0239,
+    "psnr_auc": 0.4881,
+    "psnr_sep_auc": 0.5119,
+    "ssim_pos_mean": 0.955289,
+    "ssim_neg_mean": 0.957311,
+    "ssim_auc": 0.4575,
+    "ssim_sep_auc": 0.5425
+  },
+  "train_mild_real_u1_vs_u0": {
+    "comparison": "train_mild_REAL_u1_vs_u0",
+    "n_total": 991,
+    "n_pos": 276,
+    "n_neg": 715,
+    "psnr_pos_mean": 35.833,
+    "psnr_neg_mean": 34.7115,
+    "psnr_auc": 0.6812,
+    "psnr_sep_auc": 0.6812,
+    "ssim_pos_mean": 0.963351,
+    "ssim_neg_mean": 0.95498,
+    "ssim_auc": 0.6703,
+    "ssim_sep_auc": 0.6703
+  },
+  "train_all_real_u1_vs_u0": {
+    "comparison": "train_all_REAL_u1_vs_u0",
+    "n_total": 2520,
+    "n_pos": 736,
+    "n_neg": 1784,
+    "psnr_pos_mean": 35.2286,
+    "psnr_neg_mean": 34.0423,
+    "psnr_auc": 0.6501,
+    "psnr_sep_auc": 0.6501,
+    "ssim_pos_mean": 0.955777,
+    "ssim_neg_mean": 0.946541,
+    "ssim_auc": 0.6293,
+    "ssim_sep_auc": 0.6293
+  }
+}

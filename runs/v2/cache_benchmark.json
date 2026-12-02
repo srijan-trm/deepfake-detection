@@ -1,0 +1,19 @@
+{
+  "crops_tested": 50,
+  "gfpgan_calls_measured": 67,
+  "enh_ok_count": 50,
+  "sec_per_gfpgan_call": 0.1821,
+  "sec_per_crop_detection": 0.1364,
+  "estimated_total_gfpgan_calls": 13032,
+  "estimated_total_minutes": 55.93,
+  "config": {
+    "n_train_videos": 840,
+    "n_val_videos": 180,
+    "n_test_videos": 180,
+    "train_crops": 6,
+    "eval_crops": 6,
+    "train_variants": 1,
+    "speed_mode": true,
+    "use_fp16": true
+  }
+}
