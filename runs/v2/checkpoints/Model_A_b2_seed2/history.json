@@ -1,0 +1,98 @@
+[
+  {
+    "epoch": 1,
+    "train_loss": 0.8796,
+    "lr_backbone": 0.0001,
+    "epoch_sec": 47.58,
+    "val_video_auc": 0.924938,
+    "val_crop_auc": 0.880223,
+    "val_fpr_real_u0_05": 0.0222,
+    "val_fpr_real_u1_05": 0.0222,
+    "val_enh_gap_05": 0.0,
+    "val_video_cls3_acc": 0.75
+  },
+  {
+    "epoch": 2,
+    "train_loss": 0.45792,
+    "lr_backbone": 9.797e-05,
+    "epoch_sec": 33.85,
+    "val_video_auc": 0.96963,
+    "val_crop_auc": 0.944978,
+    "val_fpr_real_u0_05": 0.0111,
+    "val_fpr_real_u1_05": 0.0111,
+    "val_enh_gap_05": 0.0,
+    "val_video_cls3_acc": 0.8278
+  },
+  {
+    "epoch": 3,
+    "train_loss": 0.26596,
+    "lr_backbone": 9.206e-05,
+    "epoch_sec": 39.97,
+    "val_video_auc": 0.980432,
+    "val_crop_auc": 0.961567,
+    "val_fpr_real_u0_05": 0.0111,
+    "val_fpr_real_u1_05": 0.0111,
+    "val_enh_gap_05": 0.0,
+    "val_video_cls3_acc": 0.8583
+  },
+  {
+    "epoch": 4,
+    "train_loss": 0.19667,
+    "lr_backbone": 8.274e-05,
+    "epoch_sec": 36.82,
+    "val_video_auc": 0.978395,
+    "val_crop_auc": 0.960664,
+    "val_fpr_real_u0_05": 0.0111,
+    "val_fpr_real_u1_05": 0.0111,
+    "val_enh_gap_05": 0.0,
+    "val_video_cls3_acc": 0.8889
+  },
+  {
+    "epoch": 5,
+    "train_loss": 0.16536,
+    "lr_backbone": 7.077e-05,
+    "epoch_sec": 38.02,
+    "val_video_auc": 0.987562,
+    "val_crop_auc": 0.963648,
+    "val_fpr_real_u0_05": 0.0111,
+    "val_fpr_real_u1_05": 0.0111,
+    "val_enh_gap_05": 0.0,
+    "val_video_cls3_acc": 0.9
+  },
+  {
+    "epoch": 6,
+    "train_loss": 0.14513,
+    "lr_backbone": 5.712e-05,
+    "epoch_sec": 38.51,
+    "val_video_auc": 0.979167,
+    "val_crop_auc": 0.951369,
+    "val_fpr_real_u0_05": 0.0111,
+    "val_fpr_real_u1_05": 0.0,
+    "val_enh_gap_05": -0.0111,
+    "val_video_cls3_acc": 0.8972
+  },
+  {
+    "epoch": 7,
+    "train_loss": 0.13879,
+    "lr_backbone": 4.288e-05,
+    "epoch_sec": 39.16,
+    "val_video_auc": 0.975309,
+    "val_crop_auc": 0.948459,
+    "val_fpr_real_u0_05": 0.0111,
+    "val_fpr_real_u1_05": 0.0,
+    "val_enh_gap_05": -0.0111,
+    "val_video_cls3_acc": 0.8861
+  },
+  {
+    "epoch": 8,
+    "train_loss": 0.13106,
+    "lr_backbone": 2.923e-05,
+    "epoch_sec": 36.91,
+    "val_video_auc": 0.976975,
+    "val_crop_auc": 0.948411,
+    "val_fpr_real_u0_05": 0.0111,
+    "val_fpr_real_u1_05": 0.0,
+    "val_enh_gap_05": -0.0111,
+    "val_video_cls3_acc": 0.8972
+  }
+]

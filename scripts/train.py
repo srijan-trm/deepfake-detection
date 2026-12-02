@@ -501,6 +501,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--arch", choices=["A", "B", "C"], default="A")
     ap.add_argument("--fusion", choices=["late", "resid", "early"], default="late")
     ap.add_argument("--backbone", default="efficientnet_b0")
+    ap.add_argument("--run-name", default=None, help="Optional explicit run directory name")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--epochs", type=int, default=None)
     ap.add_argument("--patience", type=int, default=None)
@@ -570,10 +571,15 @@ def main() -> None:
     nw = args.num_workers if args.num_workers is not None else default_num_workers()
 
     if not args.run_all:
-        suffix = f"_{args.fusion}" if args.arch == "C" else ""
-        if args.share_encoder:
-            suffix += "_shared"
-        run_name = f"Model_{args.arch}{suffix}_seed{args.seed}"
+        if args.run_name:
+            run_name = args.run_name
+        else:
+            suffix = f"_{args.fusion}" if args.arch == "C" else ""
+            if args.backbone != "efficientnet_b0":
+                suffix += f"_{args.backbone}"
+            if args.share_encoder:
+                suffix += "_shared"
+            run_name = f"Model_{args.arch}{suffix}_seed{args.seed}"
         train_single_run(
             run_name=run_name,
             arch=args.arch,
